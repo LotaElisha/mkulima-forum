@@ -48,6 +48,48 @@ class ApiService {
     _dio.options.headers.remove('Authorization');
   }
 
+  Future<Map<String, dynamic>> submitTomatoPilotCase({
+    required String submissionId,
+    required String symptoms,
+    required Uint8List photo,
+    required String filename,
+  }) async {
+    final response = await _dio.post(
+      '/v1/tomato-pilot/cases',
+      data: FormData.fromMap({
+        'submission_id': submissionId,
+        'symptoms': symptoms,
+        'photo': MultipartFile.fromBytes(photo, filename: filename),
+        'consent': '1',
+      }),
+    );
+    return Map<String, dynamic>.from(response.data['data'] as Map);
+  }
+
+  Future<Map<String, dynamic>> getTomatoPilotCase(String id) async {
+    final response = await _dio.get('/v1/tomato-pilot/cases/$id');
+    return Map<String, dynamic>.from(response.data['data'] as Map);
+  }
+
+  Future<List<Map<String, dynamic>>> getTomatoPilotReviewQueue() async {
+    final response = await _dio.get('/v1/tomato-pilot/review/queue');
+    return (response.data['data'] as List)
+        .map((row) => Map<String, dynamic>.from(row as Map))
+        .toList();
+  }
+
+  Future<Uint8List> getTomatoPilotPhoto(String id) async {
+    final response = await _dio.get<List<int>>(
+      '/v1/tomato-pilot/review/$id/photo',
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return Uint8List.fromList(response.data!);
+  }
+
+  Future<void> reviewTomatoPilotCase(String id, String reply) async {
+    await _dio.post('/v1/tomato-pilot/review/$id', data: {'reply_sw': reply});
+  }
+
   // Auth APIs
   Future<Map<String, dynamic>> requestOtp(String phone, String purpose) async {
     final response = await _dio.post(

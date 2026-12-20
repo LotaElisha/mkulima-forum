@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\EquipmentController;
 use App\Http\Controllers\Api\V1\ForumController;
 use App\Http\Controllers\Api\V1\MarketPriceController;
 use App\Http\Controllers\Api\V1\WeatherController;
+use App\Http\Controllers\Api\V1\TomatoPilotController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -49,6 +50,15 @@ Route::prefix('v1')->group(function () {
     Route::get('/equipment/categories', [EquipmentController::class, 'categories']);
     Route::get('/equipment', [EquipmentController::class, 'index'])->middleware('throttle:60,1');
     Route::get('/equipment/{uuid}', [EquipmentController::class, 'show']);
+
+    Route::prefix('tomato-pilot')->middleware(['auth:sanctum', 'throttle:30,1'])->group(function () {
+        Route::post('/cases', [TomatoPilotController::class, 'store']);
+        Route::get('/cases/{id}', [TomatoPilotController::class, 'show'])->whereUuid('id');
+        Route::get('/review/queue', [TomatoPilotController::class, 'queue']);
+        Route::get('/review/{id}/photo', [TomatoPilotController::class, 'photo'])
+            ->whereUuid('id')->name('tomato-pilot.photo');
+        Route::post('/review/{id}', [TomatoPilotController::class, 'review'])->whereUuid('id');
+    });
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/equipment', [EquipmentController::class, 'store'])->middleware('throttle:10,1');

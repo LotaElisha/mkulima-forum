@@ -12,6 +12,7 @@ import '../services/scan_queue.dart';
 import 'agronomists_screen.dart';
 import 'disease_library_screen.dart';
 import 'marketplace_screen.dart';
+import 'tomato_pilot_screen.dart';
 
 /// Standalone page so the scanner can be pushed from anywhere, as well as
 /// being the centre tab.
@@ -183,9 +184,15 @@ class _ScannerScreenState extends State<ScannerScreen> {
   @override
   Widget build(BuildContext context) {
     final online = context.watch<ConnectivityProvider>().isOnline;
+    final pilotOwner = context.watch<AuthProvider>().user?.uuid;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
+        if (tomatoPilotBuild && pilotOwner != null)
+          OutlinedButton(
+            onPressed: () => _push(TomatoPilotScreen(owner: pilotOwner)),
+            child: const Text('Jaribio la Nyanya · Morogoro'),
+          ),
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
