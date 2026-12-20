@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Support\UploadRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,7 @@ class TomatoPilotController
         $data = $request->validate([
             'submission_id' => ['required', 'uuid'],
             'symptoms' => ['required', 'string', 'max:1000'],
-            'photo' => ['required', 'image', 'mimes:jpeg,png', 'max:2048', 'dimensions:max_width=2048,max_height=2048'],
+            'photo' => ['required', ...UploadRules::raster(2048), 'dimensions:max_width=2048,max_height=2048'],
             'consent' => ['accepted', 'required'],
         ]);
         $photo = $data['photo'];
