@@ -13,7 +13,10 @@ use App\Services\AI\DTO\AIResponse;
 use App\Services\AI\Providers\GeminiProvider;
 use App\Services\AI\Providers\OpenAIProvider;
 use App\Services\AI\Secrets\SecretManagerServiceInterface;
+use App\Services\System\ProviderHealth;
+use App\Support\PiiRedactor;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -30,6 +33,24 @@ class AIService
     }
 
     /**
+     * Farmers type phone numbers and addresses into questions. None of that
+     * helps answer them, so it does not leave the platform (ADR-004).
+     *
+     * @param  array<int, array<string, mixed>>  $messages
+     * @return array<int, array<string, mixed>>
+     */
+    private function withoutPii(array $messages): array
+    {
+        return array_map(function (array $message) {
+            if (is_string($message['content'] ?? null)) {
+                $message['content'] = PiiRedactor::text($message['content']);
+            }
+
+            return $message;
+        }, $messages);
+    }
+
+    /**
      * Generate text using feature routing or default AI provider.
      */
     public function generateText(string $featureKey, array $messages, array $options = [], ?int $userId = null): AIResponse
@@ -38,7 +59,7 @@ class AIService
         $provider = $this->getProviderForFeature($featureKey);
 
         try {
-            $response = $provider->generateText($messages, $options);
+            $response = $provider->generateText($this->withoutPii($messages), $options);
             $this->logUsage($provider, $featureKey, $response, $userId, 'success');
 
             return $response;
@@ -58,7 +79,7 @@ class AIService
         $provider = $this->getProviderForFeature($featureKey);
 
         try {
-            $response = $provider->generateStructuredData($messages, $schema, $options);
+            $response = $provider->generateStructuredData($this->withoutPii($messages), $schema, $options);
             $this->logUsage($provider, $featureKey, $response, $userId, 'success');
 
             return $response;
@@ -78,7 +99,7 @@ class AIService
         $provider = $this->getProviderForFeature($featureKey);
 
         try {
-            $response = $provider->analyzeImage($imagePath, $prompt, $options);
+            $response = $provider->analyzeImage($imagePath, PiiRedactor::text($prompt), $options);
             $this->logUsage($provider, $featureKey, $response, $userId, 'success');
 
             return $response;
@@ -272,6 +293,8 @@ class AIService
 
     protected function logUsage(AIProviderInterface $providerAdapter, string $feature, AIResponse $response, ?int $userId, string $status): void
     {
+        app(ProviderHealth::class)->succeeded('advisory_model');
+
         $this->writeUsageLog(function () use ($providerAdapter, $feature, $response, $userId) {
             AiUsageLog::create([
                 'tenant_id' => $this->resolveTenantId($userId),
@@ -284,6 +307,7 @@ class AIService
                 'total_tokens' => $response->totalTokens,
                 'latency_ms' => $response->latencyMs,
                 'status' => 'success',
+                'channel' => Context::get('channel'),
             ]);
         }, 'Failed to log AI usage: ');
     }
@@ -293,6 +317,8 @@ class AIService
      */
     protected function logError(AIProviderInterface $providerAdapter, string $feature, string $errorMessage, int $latencyMs, ?int $userId): void
     {
+        app(ProviderHealth::class)->failed('advisory_model');
+
         $this->writeUsageLog(function () use ($providerAdapter, $feature, $errorMessage, $latencyMs, $userId) {
             AiUsageLog::create([
                 'tenant_id' => $this->resolveTenantId($userId),
@@ -302,6 +328,7 @@ class AIService
                 'model' => 'unknown',
                 'latency_ms' => $latencyMs,
                 'status' => 'error',
+                'channel' => Context::get('channel'),
                 'error_type' => substr($errorMessage, 0, 250),
             ]);
         }, 'Failed to log AI error usage: ');

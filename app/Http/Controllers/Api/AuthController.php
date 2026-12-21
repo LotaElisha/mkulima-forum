@@ -374,7 +374,7 @@ class AuthController extends Controller
             ], 404);
         }
 
-        if (! $user && $purpose === 'register') {
+        if (! $user) {
             $request->validate([
                 'name' => ['required', 'string', 'max:255'],
                 'country_code' => ['required', 'string', 'size:2'],
@@ -400,15 +400,13 @@ class AuthController extends Controller
             );
         }
 
-        if ($user) {
-            // 'phone' is included because $user may be the signed-in account
-            // that did not have this number until a moment ago.
-            $user->setPrivileged([
-                'phone' => $phone,
-                'phone_verified_at' => now(),
-                'last_active_at' => now(),
-            ]);
-        }
+        // 'phone' is included because $user may be the signed-in account
+        // that did not have this number until a moment ago.
+        $user->setPrivileged([
+            'phone' => $phone,
+            'phone_verified_at' => now(),
+            'last_active_at' => now(),
+        ]);
 
         $token = $user->issueAccessToken('mobile-app');
 

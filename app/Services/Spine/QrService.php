@@ -3,6 +3,10 @@
 namespace App\Services\Spine;
 
 use App\Models\ShortLink;
+use chillerlan\QRCode\Output\QROutputInterface;
+use chillerlan\QRCode\QRCode;
+use chillerlan\QRCode\QROptions;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class QrService
@@ -25,8 +29,7 @@ class QrService
 
         $shortUrl = url("/c/{$slug}");
 
-        // Generate SVG QR representation (simple matrix encoding fallback)
-        $qrSvg = $this->renderSimpleQrSvg($shortUrl);
+        $qrSvg = $this->renderSvg($shortUrl);
 
         return [
             'slug' => $slug,
@@ -37,20 +40,12 @@ class QrService
         ];
     }
 
-    protected function renderSimpleQrSvg(string $text): string
+    /** A code that scans. This used to be a fixed drawing that only looked like one. */
+    private function renderSvg(string $text): string
     {
-        $encodedText = htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
-
-        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">'
-            .'<rect width="200" height="200" fill="#ffffff"/>'
-            .'<rect x="20" y="20" width="50" height="50" fill="#0E4220"/>'
-            .'<rect x="30" y="30" width="30" height="30" fill="#ffffff"/>'
-            .'<rect x="130" y="20" width="50" height="50" fill="#0E4220"/>'
-            .'<rect x="140" y="30" width="30" height="30" fill="#ffffff"/>'
-            .'<rect x="20" y="130" width="50" height="50" fill="#0E4220"/>'
-            .'<rect x="30" y="140" width="30" height="30" fill="#ffffff"/>'
-            .'<rect x="80" y="80" width="40" height="40" fill="#1F6B38"/>'
-            .'<text x="100" y="180" font-size="10" text-anchor="middle" fill="#0E4220">Mkulima Forum</text>'
-            .'</svg>';
+        return (new QRCode(new QROptions([
+            'outputType' => QROutputInterface::MARKUP_SVG,
+            'outputBase64' => false,
+        ])))->render($text);
     }
 }

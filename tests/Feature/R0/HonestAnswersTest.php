@@ -4,7 +4,9 @@ namespace Tests\Feature\R0;
 
 use App\Models\Advisory;
 use App\Models\AdvisoryDelivery;
+use App\Models\AiUsageLog;
 use App\Models\AuditLog;
+use App\Models\CommunityChannel;
 use App\Models\ConfigSetting;
 use App\Models\CounterfeitReport;
 use App\Models\MarketPrice;
@@ -23,6 +25,9 @@ use App\Services\Verify\CounterfeitReportService;
 use App\Services\Verify\EscalationEngine;
 use App\Services\Verify\VerificationEngine;
 use App\Services\WeatherService;
+use chillerlan\QRCode\Output\QROutputInterface;
+use chillerlan\QRCode\QRCode;
+use chillerlan\QRCode\QROptions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -246,5 +251,22 @@ class HonestAnswersTest extends TestCase
         (require database_path('migrations/2026_12_21_000002_mask_secrets_in_audit_logs.php'))->up();
 
         $this->assertStringNotContainsString('leaked-value', AuditLog::all()->toJson());
+    }
+
+    public function test_the_community_qr_code_can_be_scanned(): void
+    {
+        $channel = CommunityChannel::create(['name' => 'Mahindi', 'platform' => CommunityChannel::PLATFORMS[0], 'channel_type' => CommunityChannel::CHANNEL_TYPES[0], 'url' => 'https://chat.whatsapp.com/test', 'is_active' => true]);
+
+        $data = $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->postJson("/api/admin/community/channels/{$channel->id}/qr")->assertOk()->json('data');
+
+        $png = (new QRCode(new QROptions(['outputType' => QROutputInterface::GDIMAGE_PNG, 'outputBase64' => false])))->render($data['short_url']);
+        $this->assertSame($data['short_url'], (string) (new QRCode)->readFromBlob($png));
+        $this->assertSame((new QRCode(new QROptions(['outputType' => QROutputInterface::MARKUP_SVG, 'outputBase64' => false])))->render($data['short_url']), $data['qr_svg']);
+    }
+
+    public function test_a_tenant_owned_record_can_load_its_tenant(): void
+    {
+        $this->assertSame(1, AiUsageLog::factory()->create()->tenant->id);
     }
 }

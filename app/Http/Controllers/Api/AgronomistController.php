@@ -7,6 +7,7 @@ use App\Models\KbDocument;
 use App\Services\AI\AIService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class AgronomistController extends Controller
 {
@@ -35,8 +36,12 @@ class AgronomistController extends Controller
         // Query Gemini with RAG
         $answer = $this->queryGemini($question, $context, $language);
 
+        if ($answer === null) {
+            return response()->json(['message' => __('advisory.unavailable', [], $language === 'en' ? 'en' : 'sw')], 503);
+        }
+
         return response()->json([
-            'answer' => $answer['text'],
+            'answer' => $answer,
             'sources' => $relevantDocs->map(function ($doc) {
                 return [
                     'title' => $doc->title,
@@ -45,7 +50,8 @@ class AgronomistController extends Controller
                 ];
             }),
             'language' => $language,
-            'confidence' => $answer['confidence'] ?? 'medium',
+            // Nothing measures it yet. This said "high" for every answer.
+            'confidence' => null,
         ]);
     }
 
@@ -154,7 +160,7 @@ class AgronomistController extends Controller
     /**
      * Query Gemini with RAG context
      */
-    private function queryGemini(string $question, string $context, string $language): array
+    private function queryGemini(string $question, string $context, string $language): ?string
     {
         $langName = match ($language) {
             'sw' => 'Swahili',
@@ -177,19 +183,11 @@ class AgronomistController extends Controller
                 auth()->id()
             );
 
-            if (! empty($aiResponse->text)) {
-                return [
-                    'text' => $aiResponse->text,
-                    'confidence' => 'high',
-                ];
-            }
-        } catch (\Exception $e) {
-            \Log::error('AI agronomist query failed: '.$e->getMessage());
-        }
+            return $aiResponse->text !== '' ? $aiResponse->text : null;
+        } catch (\Throwable $e) {
+            Log::error('AI agronomist query failed', ['exception' => $e]);
 
-        return [
-            'text' => 'Unable to generate answer at this time. Please try again.',
-            'confidence' => 'low',
-        ];
+            return null;
+        }
     }
 }

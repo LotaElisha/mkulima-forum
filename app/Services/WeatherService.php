@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\WeatherCache;
 use App\Services\AI\AIService;
+use App\Services\System\ProviderHealth;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -40,11 +41,13 @@ class WeatherService
             }
 
             if ($result) {
+                app(ProviderHealth::class)->succeeded('weather');
                 $this->cacheWeather($location, $result, null, null);
 
                 return $result;
             }
         } catch (\Exception $e) {
+            app(ProviderHealth::class)->failed('weather');
             Log::error('Weather API error: '.$e->getMessage());
         }
 

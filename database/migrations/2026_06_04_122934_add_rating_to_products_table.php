@@ -24,9 +24,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('products', function (Blueprint $table) {
-            $table->dropColumnIfExists('rating');
-            $table->dropColumnIfExists('unit');
-            $table->dropColumnIfExists('min_stock_level');
+            // unit comes from create_products_table, so it is not ours to drop.
+            // dropColumnIfExists() is not a Blueprint method.
+            $table->dropColumn(['rating', 'min_stock_level']);
         });
     }
 };

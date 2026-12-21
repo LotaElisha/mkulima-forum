@@ -79,6 +79,9 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'password',
     ];
 
+    /** profile_flag of an account made from a chat, with no address of its own yet. */
+    public const UNVERIFIED_EMAIL = 'unverified_email';
+
     /**
      * Never serialised. Several endpoints return a related User whole (the
      * buyer on a seller's order, for one), so the default has to be safe:
@@ -175,6 +178,12 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
         // Suspending someone has to end the sessions they already hold, or the
         // suspension only takes effect when their token happens to expire.
+        static::updating(function (self $user) {
+            if ($user->profile_flag === self::UNVERIFIED_EMAIL && $user->email && $user->email_verified_at) {
+                $user->profile_flag = null;
+            }
+        });
+
         static::updated(function (self $user) {
             if ($user->wasChanged(['status', 'is_active']) && ! $user->isUsable()) {
                 $user->tokens()->delete();

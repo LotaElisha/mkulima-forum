@@ -1,0 +1,1183 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\ServiceProvider model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Actions/Agronomists/ListAgronomists.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Actions/Agronomists/PresentAgronomist.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\EquipmentRental\:\:\$listing\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Actions/Equipment/DecideRental.php
+
+		-
+			message: '#^Parameter \#2 \$start of static method App\\Actions\\Equipment\\CheckAvailability\:\:overlaps\(\) expects Illuminate\\Support\\Carbon, Carbon\\Carbon given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/Equipment/DecideRental.php
+
+		-
+			message: '#^Parameter \#3 \$end of static method App\\Actions\\Equipment\\CheckAvailability\:\:overlaps\(\) expects Illuminate\\Support\\Carbon, Carbon\\Carbon given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/Equipment/DecideRental.php
+
+		-
+			message: '#^Relation ''owner'' is not found in App\\Models\\EquipmentListing model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Actions/Equipment/ListEquipment.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\EquipmentListing\:\:\$owner\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Actions/Equipment/PresentEquipment.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\EquipmentRental\:\:\$listing\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Actions/Equipment/PresentEquipment.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\EquipmentRental\:\:\$renter\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Actions/Equipment/PresentEquipment.php
+
+		-
+			message: '#^Relation ''category'' is not found in App\\Models\\ForumThread model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Actions/Forum/ListForumThreads.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\ForumThread model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Actions/Forum/ListForumThreads.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ForumReply\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Actions/Forum/PresentForum.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ForumThread\:\:\$category\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Actions/Forum/PresentForum.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ForumThread\:\:\$replies\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Actions/Forum/PresentForum.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ForumThread\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Actions/Forum/PresentForum.php
+
+		-
+			message: '#^Relation ''category'' is not found in App\\Models\\ForumThread model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Actions/Forum/ShowForumThread.php
+
+		-
+			message: '#^Relation ''replies'' is not found in App\\Models\\ForumThread model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Actions/Forum/ShowForumThread.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\ForumThread model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Actions/Forum/ShowForumThread.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Actions/Home/PublicHome.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Actions/Home/PublicHome.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: app/Console/Commands/CacheWeather.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and false will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Console/Commands/CacheWeather.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: app/Console/Commands/ConfigureAiProvider.php
+
+		-
+			message: '#^Right side of \|\| is always true\.$#'
+			identifier: booleanOr.rightAlwaysTrue
+			count: 1
+			path: app/Console/Commands/ConfigureAiProvider.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ServiceProvider\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Filament/Resources/AgronomistResource.php
+
+		-
+			message: '#^Relation ''buyer'' is not found in App\\Models\\Escrow model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''buyer'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''items'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''order'' is not found in App\\Models\\Escrow model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''seller'' is not found in App\\Models\\Escrow model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''seller'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''tenant'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Api/Admin/AdminController.php
+
+		-
+			message: '#^Relation ''messages'' is not found in App\\Models\\BotConversation model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AiManagementController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\BotConversation model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AiManagementController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\DiseaseScan model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AiManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\AiFeatureRoute\:\:\$provider\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AiProviderController.php
+
+		-
+			message: '#^Relation ''provider'' is not found in App\\Models\\AiFeatureRoute model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AiProviderController.php
+
+		-
+			message: '#^Relation ''provider'' is not found in App\\Models\\AiUsageLog model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AiProviderController.php
+
+		-
+			message: '#^Relation ''updatedBy'' is not found in App\\Models\\AiProvider model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/AiProviderController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\AiUsageLog model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AiProviderController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>is_active" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AiProviderController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>tenant_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Admin/AiProviderController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Product\:\:\$category\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Admin/CatalogController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Product\:\:\$seller\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Admin/CatalogController.php
+
+		-
+			message: '#^Relation ''category'' is not found in App\\Models\\Product model\.$#'
+			identifier: larastan.relationExistence
+			count: 5
+			path: app/Http/Controllers/Api/Admin/CatalogController.php
+
+		-
+			message: '#^Relation ''orderItems'' is not found in App\\Models\\Product model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/CatalogController.php
+
+		-
+			message: '#^Relation ''products'' is not found in App\\Models\\Category model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/CatalogController.php
+
+		-
+			message: '#^Relation ''seller'' is not found in App\\Models\\Product model\.$#'
+			identifier: larastan.relationExistence
+			count: 5
+			path: app/Http/Controllers/Api/Admin/CatalogController.php
+
+		-
+			message: '#^Relation ''crop'' is not found in App\\Models\\CommunityChannel model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/Community/AdminCommunityController.php
+
+		-
+			message: '#^Relation ''geoUnit'' is not found in App\\Models\\CommunityChannel model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/Community/AdminCommunityController.php
+
+		-
+			message: '#^Relation ''topic'' is not found in App\\Models\\CommunityChannel model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/Community/AdminCommunityController.php
+
+		-
+			message: '#^Relation ''items'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/FinancialReportController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Admin/FinancialReportController.php
+
+		-
+			message: '#^Relation ''tenant'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/HrController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$buyer\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/Admin/PosController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Admin/PosController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$processor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Admin/PosController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$seller_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Admin/PosController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Product\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Product\>\:\:\$seller_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Admin/PosController.php
+
+		-
+			message: '#^Relation ''buyer'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Api/Admin/PosController.php
+
+		-
+			message: '#^Relation ''category'' is not found in App\\Models\\Product model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/PosController.php
+
+		-
+			message: '#^Relation ''items'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Api/Admin/PosController.php
+
+		-
+			message: '#^Relation ''order'' is not found in App\\Models\\OrderItem model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/PosController.php
+
+		-
+			message: '#^Relation ''processor'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/PosController.php
+
+		-
+			message: '#^Relation ''seller'' is not found in App\\Models\\Product model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/PosController.php
+
+		-
+			message: '#^Property App\\Http\\Controllers\\Api\\Admin\\System\\SystemActionsController\:\:\$audit is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Http/Controllers/Api/Admin/System/SystemActionsController.php
+
+		-
+			message: '#^Relation ''orders'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/VendorController.php
+
+		-
+			message: '#^Relation ''products'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/VendorController.php
+
+		-
+			message: '#^Relation ''tenant'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Admin/VendorController.php
+
+		-
+			message: '#^Relation ''dealer'' is not found in App\\Models\\CounterfeitReport model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/Verify/AdminVerifyController.php
+
+		-
+			message: '#^Relation ''evidence'' is not found in App\\Models\\CounterfeitReport model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/Verify/AdminVerifyController.php
+
+		-
+			message: '#^Relation ''geoUnit'' is not found in App\\Models\\CounterfeitReport model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/Verify/AdminVerifyController.php
+
+		-
+			message: '#^Relation ''reporter'' is not found in App\\Models\\CounterfeitReport model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/Verify/AdminVerifyController.php
+
+		-
+			message: '#^Relation ''result'' is not found in App\\Models\\VerificationScan model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Admin/Verify/AdminVerifyController.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type Laravel\\Sanctum\\PersonalAccessToken\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Auth/PasswordController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SocialAccount\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/AuthController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CommunityChannel\:\:\$crop\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Community/SocialLinksController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CommunityChannel\:\:\$geoUnit\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Community/SocialLinksController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CommunityChannel\:\:\$topic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Community/SocialLinksController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>tenant_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Http/Controllers/Api/DiseaseScannerController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ForumReply\:\:\$thread\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ForumController.php
+
+		-
+			message: '#^Relation ''category'' is not found in App\\Models\\ForumThread model\.$#'
+			identifier: larastan.relationExistence
+			count: 4
+			path: app/Http/Controllers/Api/ForumController.php
+
+		-
+			message: '#^Relation ''replies'' is not found in App\\Models\\ForumThread model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/ForumController.php
+
+		-
+			message: '#^Relation ''thread'' is not found in App\\Models\\ForumReply model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/ForumController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\ForumReply model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/ForumController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\ForumThread model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Api/ForumController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CounterfeitAlert\:\:\$reporter\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/InputVerificationController.php
+
+		-
+			message: '#^Relation ''reporter'' is not found in App\\Models\\CounterfeitAlert model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/InputVerificationController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>source" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/InputVerificationController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\FreightRequest\:\:\$transporter\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/LogisticsController.php
+
+		-
+			message: '#^Relation ''requester'' is not found in App\\Models\\FreightRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/LogisticsController.php
+
+		-
+			message: '#^Relation ''transporter'' is not found in App\\Models\\FreightRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Api/LogisticsController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Transporter model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/LogisticsController.php
+
+		-
+			message: '#^Relation ''buyer'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/MarketplaceController.php
+
+		-
+			message: '#^Relation ''category'' is not found in App\\Models\\Product model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Api/MarketplaceController.php
+
+		-
+			message: '#^Relation ''escrow'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Api/MarketplaceController.php
+
+		-
+			message: '#^Relation ''items'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Api/MarketplaceController.php
+
+		-
+			message: '#^Relation ''seller'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/MarketplaceController.php
+
+		-
+			message: '#^Relation ''seller'' is not found in App\\Models\\Product model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/MarketplaceController.php
+
+		-
+			message: '#^Relation ''messages'' is not found in App\\Models\\BotConversation model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/MkulimaBotController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Escrow\:\:\$ledgerEntries\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Payments/PaymentController.php
+
+		-
+			message: '#^Relation ''ledgerEntries'' is not found in App\\Models\\Escrow model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Payments/PaymentController.php
+
+		-
+			message: '#^Relation ''order'' is not found in App\\Models\\Escrow model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/Payments/PaymentController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Report\:\:\$reporter\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ReportController.php
+
+		-
+			message: '#^Relation ''reporter'' is not found in App\\Models\\Report model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/ReportController.php
+
+		-
+			message: '#^Parameter \#1 \$user of method App\\Services\\Seller\\SellerStatus\:\:payload\(\) expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/Seller/SellerApplicationController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/SellerController.php
+
+		-
+			message: '#^Relation ''buyer'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/SellerController.php
+
+		-
+			message: '#^Relation ''items'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/SellerController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ServiceBooking\:\:\$provider\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/ServiceBookingController.php
+
+		-
+			message: '#^Relation ''farmer'' is not found in App\\Models\\ServiceBooking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/ServiceBookingController.php
+
+		-
+			message: '#^Relation ''provider'' is not found in App\\Models\\ServiceBooking model\.$#'
+			identifier: larastan.relationExistence
+			count: 4
+			path: app/Http/Controllers/Api/ServiceBookingController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\ServiceProvider model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/ServiceBookingController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\ServiceProvider model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/V1/AgronomistController.php
+
+		-
+			message: '#^Relation ''listing'' is not found in App\\Models\\EquipmentRental model\.$#'
+			identifier: larastan.relationExistence
+			count: 5
+			path: app/Http/Controllers/Api/V1/EquipmentController.php
+
+		-
+			message: '#^Relation ''owner'' is not found in App\\Models\\EquipmentListing model\.$#'
+			identifier: larastan.relationExistence
+			count: 4
+			path: app/Http/Controllers/Api/V1/EquipmentController.php
+
+		-
+			message: '#^Relation ''renter'' is not found in App\\Models\\EquipmentRental model\.$#'
+			identifier: larastan.relationExistence
+			count: 4
+			path: app/Http/Controllers/Api/V1/EquipmentController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CounterfeitReport\:\:\$evidence\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Verify/CounterfeitReportController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CounterfeitReport\:\:\$geoUnit\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Verify/CounterfeitReportController.php
+
+		-
+			message: '#^Relation ''evidence'' is not found in App\\Models\\CounterfeitReport model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Verify/CounterfeitReportController.php
+
+		-
+			message: '#^Relation ''geoUnit'' is not found in App\\Models\\CounterfeitReport model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Verify/CounterfeitReportController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Agrodealer\:\:\$authority\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Verify/VerifyDealerController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Agrodealer\:\:\$geoUnit\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Verify/VerifyDealerController.php
+
+		-
+			message: '#^Relation ''authority'' is not found in App\\Models\\Agrodealer model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Verify/VerifyDealerController.php
+
+		-
+			message: '#^Relation ''geoUnit'' is not found in App\\Models\\Agrodealer model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Verify/VerifyDealerController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\RegulatedProduct\:\:\$authority\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Verify/VerifyProductController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\RegulatedProduct\:\:\$category\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Verify/VerifyProductController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\RegulatedProduct\:\:\$manufacturer\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Verify/VerifyProductController.php
+
+		-
+			message: '#^Relation ''authority'' is not found in App\\Models\\RegulatedProduct model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Verify/VerifyProductController.php
+
+		-
+			message: '#^Relation ''category'' is not found in App\\Models\\RegulatedProduct model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Api/Verify/VerifyProductController.php
+
+		-
+			message: '#^Relation ''manufacturer'' is not found in App\\Models\\RegulatedProduct model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Verify/VerifyProductController.php
+
+		-
+			message: '#^Relation ''recalls'' is not found in App\\Models\\RegulatedProduct model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/Verify/VerifyProductController.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: app/Http/Controllers/Api/Verify/VerifyProductController.php
+
+		-
+			message: '#^Parameter \#2 \$amount of method App\\Models\\Warehouse\:\:decrement\(\) expects float\|int, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/WarehouseController.php
+
+		-
+			message: '#^Parameter \#2 \$amount of method App\\Models\\Warehouse\:\:increment\(\) expects float\|int, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/WarehouseController.php
+
+		-
+			message: '#^Relation ''farmer'' is not found in App\\Models\\WarehouseBooking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/WarehouseController.php
+
+		-
+			message: '#^Relation ''operator'' is not found in App\\Models\\Warehouse model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/WarehouseController.php
+
+		-
+			message: '#^Relation ''warehouse'' is not found in App\\Models\\WarehouseBooking model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Api/WarehouseController.php
+
+		-
+			message: '#^Instanceof between Laravel\\Sanctum\\PersonalAccessToken and Laravel\\Sanctum\\PersonalAccessToken will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Http/Middleware/AdminMiddleware.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/AiFeatureRoute.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\AiProvider\:\:\$credential\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Models/AiProvider.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/AiProvider.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/AiUsageLog.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Category.php
+
+		-
+			message: '#^Parameter \#1 \$value of static method Illuminate\\Support\\Str\:\:padLeft\(\) expects string, int\<1, 999999\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Models/CounterfeitReport.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/DiseaseScan.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Escrow.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Farm.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/ForumCategory.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/ForumReply.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/ForumThread.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/KbDocument.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Order.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Product\:\:\$category\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Product.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Product.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:setPrivileged\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/SellerApplication.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Models/Wallet.php
+
+		-
+			message: '#^Method App\\Models\\Wallet\:\:deposit\(\) should return App\\Models\\WalletTransaction but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/Wallet.php
+
+		-
+			message: '#^Method App\\Models\\Wallet\:\:performTransfer\(\) should return App\\Models\\WalletTransaction but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/Wallet.php
+
+		-
+			message: '#^Method App\\Models\\Wallet\:\:withdraw\(\) should return App\\Models\\WalletTransaction\|null but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/Wallet.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Call to static method updateOrCreate\(\) on an unknown class App\\Models\\PushToken\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Services/Notifications/PushNotificationService.php
+
+		-
+			message: '#^Call to static method where\(\) on an unknown class App\\Models\\PushToken\.$#'
+			identifier: class.notFound
+			count: 3
+			path: app/Services/Notifications/PushNotificationService.php
+
+		-
+			message: '#^Method App\\Services\\Notifications\\PushNotificationService\:\:registerToken\(\) has invalid return type App\\Models\\PushToken\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Services/Notifications/PushNotificationService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Escrow\:\:\$order\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Services/Payments/EscrowService.php
+
+		-
+			message: '#^Parameter \#2 \$amount of method App\\Services\\Payments\\MpesaService\:\:stkPush\(\) expects float, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Payments/EscrowService.php
+
+		-
+			message: '#^Parameter \#2 \$amount of method App\\Services\\Payments\\TigoPesaService\:\:pushPayment\(\) expects float, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Payments/EscrowService.php
+
+		-
+			message: '#^Relation ''category'' is not found in App\\Models\\RegulatedProduct model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/Spine/OfflineBundleService.php
+
+		-
+			message: '#^Comparison operation "\>\=" between int\<80300, 80699\> and 80300 is always true\.$#'
+			identifier: greaterOrEqual.alwaysTrue
+			count: 1
+			path: app/Services/System/ProductionReadiness.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: app/Services/Verify/Adapters/CustomRegulatorAdapter.php
+
+		-
+			message: '#^Relation ''authority'' is not found in App\\Models\\RegulatedProduct model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Services/Verify/Adapters/MAFCAdapter.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: app/Services/Verify/Adapters/MAFCAdapter.php
+
+		-
+			message: '#^Relation ''authority'' is not found in App\\Models\\RegulatedProduct model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Services/Verify/Adapters/TBSAdapter.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: app/Services/Verify/Adapters/TBSAdapter.php
+
+		-
+			message: '#^Relation ''authority'' is not found in App\\Models\\RegulatedProduct model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Services/Verify/Adapters/TFRAAdapter.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: app/Services/Verify/Adapters/TFRAAdapter.php
+
+		-
+			message: '#^Relation ''authority'' is not found in App\\Models\\RegulatedProduct model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Services/Verify/Adapters/TOSCIAdapter.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: app/Services/Verify/Adapters/TOSCIAdapter.php
+
+		-
+			message: '#^Relation ''authority'' is not found in App\\Models\\RegulatedProduct model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Services/Verify/Adapters/TPHPAAdapter.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: app/Services/Verify/Adapters/TPHPAAdapter.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Agrodealer\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Verify/AgrodealerKycService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CounterfeitReport\:\:\$evidence\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Verify/EscalationEngine.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ProductSerial\:\:\$batch\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Verify/TrackAndTraceService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ProductSerial\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Verify/TrackAndTraceService.php
+
+		-
+			message: '#^Relation ''batch'' is not found in App\\Models\\ProductSerial model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/Verify/TrackAndTraceService.php
+
+		-
+			message: '#^Relation ''product'' is not found in App\\Models\\ProductSerial model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/Verify/TrackAndTraceService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ProductBatch\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Verify/VerificationEngine.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ProductSerial\:\:\$batch\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Verify/VerificationEngine.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ProductSerial\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Verify/VerificationEngine.php
+
+		-
+			message: '#^Relation ''batch'' is not found in App\\Models\\ProductSerial model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/Verify/VerificationEngine.php
+
+		-
+			message: '#^Relation ''product'' is not found in App\\Models\\ProductBatch model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/Verify/VerificationEngine.php
+
+		-
+			message: '#^Relation ''product'' is not found in App\\Models\\ProductSerial model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/Verify/VerificationEngine.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\Wallet\:\:availableBalance\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: app/Services/WalletService.php
+
+		-
+			message: '#^Comparison operation "\<\=" between 10\|11\|12 and 12 is always true\.$#'
+			identifier: smallerOrEqual.alwaysTrue
+			count: 1
+			path: app/Services/WeatherService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{date\: mixed, day_name\: ''Friday''\|''Monday''\|''Saturday''\|''Sunday''\|''Thursday''\|''Tuesday''\|''Wednesday'', temp_min\: mixed, temp_max\: mixed, humidity\: mixed, wind_speed\: mixed, description\: string, icon\: string, \.\.\.\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Services/WeatherService.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: app/Settings/SettingsManager.php
+
+		-
+			message: '#^Method App\\Settings\\SettingsManager\:\:normaliseAll\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: app/Settings/SettingsManager.php
