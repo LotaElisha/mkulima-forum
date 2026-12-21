@@ -23,4 +23,6 @@ return [
     'otp_attempts' => 'Umeweka misimbo isiyo sahihi mara nyingi. Jaribu tena baadaye.',
     'otp_invalid' => 'Msimbo huo si sahihi au muda wake umepita.',
     'report_lookup_uuid' => 'Tumia kumbukumbu uliyopewa wakati wa kuwasilisha ripoti yako.',
+    'second_factor_required' => 'Weka namba kutoka kwenye programu yako ya uthibitishaji ili kutumia zana za msimamizi.',
+    'second_factor_enrol' => 'Weka uthibitisho wa hatua mbili kwenye paneli ya msimamizi kabla ya kutumia zana za msimamizi.',
 ];

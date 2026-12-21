@@ -64,7 +64,9 @@ class SocialIdentityVerifier
 
         if (($payload['iss'] ?? null) !== 'https://appleid.apple.com'
             || ! in_array($payload['aud'] ?? null, $audiences, true)
-            || empty($payload['sub'])) {
+            || empty($payload['sub'])
+            // Apple sends this as a boolean or as the string "false".
+            || filter_var($payload['email_verified'] ?? true, FILTER_VALIDATE_BOOLEAN) === false) {
             throw ValidationException::withMessages(['identity_token' => 'Apple identity could not be verified.']);
         }
 

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Notifications\ResetPasswordNotification;
 use App\Notifications\VerifyEmailNotification;
+use App\Support\Roles;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
@@ -78,9 +79,20 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'password',
     ];
 
+    /**
+     * Never serialised. Several endpoints return a related User whole (the
+     * buyer on a seller's order, for one), so the default has to be safe:
+     * kyc_documents holds the national ID number. An admin screen that needs
+     * it asks with makeVisible().
+     */
     protected $hidden = [
         'password',
         'remember_token',
+        'kyc_documents',
+        'device_fingerprint',
+        'passkey_id',
+        'app_authentication_secret',
+        'app_authentication_recovery_codes',
     ];
 
     protected $casts = [
@@ -160,6 +172,14 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
                 $user->uuid = (string) Str::uuid();
             }
         });
+
+        // Suspending someone has to end the sessions they already hold, or the
+        // suspension only takes effect when their token happens to expire.
+        static::updated(function (self $user) {
+            if ($user->wasChanged(['status', 'is_active']) && ! $user->isUsable()) {
+                $user->tokens()->delete();
+            }
+        });
     }
 
     public function tenant()
@@ -197,6 +217,71 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->role === 'admin' || $this->role === 'superadmin' || $this->hasRole('admin') || $this->hasRole('superadmin');
     }
 
+    /** Whether this account may sign in or act at all. */
+    public function isUsable(): bool
+    {
+        return $this->status === 'active' && $this->is_active !== false;
+    }
+
+    /**
+     * Staff who must prove a second factor before using admin powers.
+     *
+     * Superadmins always: the panel forces them to enrol, and the API must not
+     * be a way round that. Admins once they have enrolled.
+     */
+    public function requiresSecondFactor(): bool
+    {
+        return $this->isAdmin()
+            && ($this->role === Roles::SUPERADMIN || filled($this->getAppAuthenticationSecret()));
+    }
+
+    /**
+     * Issue an API token.
+     *
+     * Every sign-in path goes through here. Where a second factor is due and
+     * was not given, the token works as an ordinary user's and AdminMiddleware
+     * turns it away.
+     */
+    public function issueAccessToken(string $name, bool $secondFactorPassed = false): string
+    {
+        $abilities = $this->requiresSecondFactor() && ! $secondFactorPassed ? ['app'] : ['*'];
+
+        return $this->createToken($name, $abilities)->plainTextToken;
+    }
+
+    /** Only a superadmin may create, change or remove another staff account. */
+    public function canManageAccount(self $target): bool
+    {
+        return $this->role === Roles::SUPERADMIN || ($this->isAdmin() && ! $target->isAdmin());
+    }
+
+    public function canGrantRole(string $role): bool
+    {
+        return $this->role === Roles::SUPERADMIN
+            || ($this->isAdmin() && ! in_array($role, [Roles::ADMIN, Roles::SUPERADMIN], true));
+    }
+
+    /**
+     * Nobody may change their own permissions, a staff member's without being
+     * superadmin, or hand out a permission they do not hold.
+     *
+     * @param  array<int, string>  $permissions
+     */
+    public function authorizePermissionGrant(self $target, array $permissions): void
+    {
+        if ($this->role === Roles::SUPERADMIN) {
+            return;
+        }
+
+        $own = $this->getAllPermissions()->pluck('name')->all();
+
+        abort_unless(
+            $this->canManageAccount($target) && array_diff($permissions, $own) === [],
+            403,
+            'You cannot grant these permissions.'
+        );
+    }
+
     /**
      * Filament panel. The role column is the gate. A Spatie role alone does
      * not admit someone, and admin is not the same thing as superadmin.
@@ -204,8 +289,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public function canAccessPanel(Panel $panel): bool
     {
         return in_array($this->role, ['admin', 'superadmin'], true)
-            && $this->status === 'active'
-            && $this->is_active !== false;
+            && $this->isUsable();
     }
 
     public function getAppAuthenticationHolderName(): string
@@ -213,9 +297,13 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->email ?: ($this->phone ?: $this->uuid);
     }
 
+    /**
+     * Someone the platform has checked. Not the role: agronomist and
+     * veterinary can be chosen by anyone at registration, and an unchecked
+     * "expert answer" about a pesticide is dangerous.
+     */
     public function isExpert(): bool
     {
-        return $this->is_verified_expert
-            || in_array($this->role, ['agronomist', 'veterinary']);
+        return (bool) $this->is_verified_expert;
     }
 }

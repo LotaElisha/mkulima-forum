@@ -97,10 +97,11 @@ class InputVerificationController extends Controller
         // signal), then by product name.
         $match = null;
         if (! empty($extraction['registration_number'])) {
-            $match = RegisteredInput::where('registration_number', $extraction['registration_number'])->first();
+            $match = RegisteredInput::whereRaw('lower(registration_number) = lower(?)', [trim((string) $extraction['registration_number'])])->first();
         }
         if (! $match && ! empty($extraction['product_name'])) {
-            $match = RegisteredInput::where('name', 'like', '%'.$extraction['product_name'].'%')->first();
+            // The whole name. A partial one let a misread label match anything.
+            $match = RegisteredInput::whereRaw('lower(name) = lower(?)', [trim((string) $extraction['product_name'])])->first();
         }
 
         $registryCount = RegisteredInput::count();
@@ -190,7 +191,7 @@ class InputVerificationController extends Controller
 
         $photoPath = null;
         if ($request->hasFile('photo')) {
-            $photoPath = $request->file('photo')->store('counterfeit-reports', 'public');
+            $photoPath = $request->file('photo')->store('counterfeit-reports', 'local');
         }
 
         $alert = CounterfeitAlert::create([

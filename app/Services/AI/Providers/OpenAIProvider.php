@@ -2,6 +2,7 @@
 
 namespace App\Services\AI\Providers;
 
+use App\Exceptions\ProviderNotConfiguredException;
 use App\Services\AI\Contracts\AIProviderInterface;
 use App\Services\AI\DTO\AIResponse;
 use Illuminate\Support\Facades\Http;
@@ -28,6 +29,10 @@ class OpenAIProvider implements AIProviderInterface
 
     public function generateText(array $messages, array $options = []): AIResponse
     {
+        if (trim($this->apiKey) === '') {
+            throw new ProviderNotConfiguredException('ai', 'OpenAI API key is not configured.');
+        }
+
         $startTime = microtime(true);
         $model = $options['model'] ?? $this->model;
 

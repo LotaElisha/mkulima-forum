@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\Admin\Verify;
 use App\Http\Controllers\Controller;
 use App\Models\Advisory;
 use App\Models\Agrodealer;
+use App\Models\CounterfeitAlert;
+use App\Models\CounterfeitEvidence;
 use App\Models\CounterfeitReport;
 use App\Models\RegulatedProduct;
 use App\Models\RegulatoryAuthority;
@@ -14,6 +16,8 @@ use App\Services\Verify\AgrodealerKycService;
 use App\Services\Verify\EscalationEngine;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminVerifyController extends Controller
 {
@@ -52,7 +56,33 @@ class AdminVerifyController extends Controller
             ->orderByDesc('created_at')
             ->paginate(20);
 
+        // Asked to stay anonymous, so not even staff see who it was.
+        $reports->getCollection()
+            ->filter(fn (CounterfeitReport $r) => $r->reporter_anonymous)
+            ->each(fn (CounterfeitReport $r) => $r->setRelation('reporter', null)->makeHidden('reporter_id'));
+
         return response()->json(['status' => 'success', 'data' => $reports]);
+    }
+
+    /** Evidence files live on the private disk; staff read them through here. */
+    public function evidence(int $id): StreamedResponse
+    {
+        return $this->privateFile(CounterfeitEvidence::findOrFail($id)->file_path);
+    }
+
+    public function alertPhoto(string $uuid): StreamedResponse
+    {
+        return $this->privateFile(CounterfeitAlert::where('uuid', $uuid)->firstOrFail()->photo_path);
+    }
+
+    private function privateFile(?string $path): StreamedResponse
+    {
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->response($path, null, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function escalateReport(Request $request, string $id): JsonResponse

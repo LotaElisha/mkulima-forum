@@ -42,13 +42,14 @@ class CounterfeitReportService
 
         foreach ($evidenceFiles as $file) {
             if ($file instanceof UploadedFile) {
-                $path = $file->store('counterfeit_evidence', 'public');
+                // Private: these name dealers and can identify the reporter.
+                $path = $file->store('counterfeit_evidence', 'local');
                 $hash = hash_file('sha256', $file->getRealPath());
 
                 CounterfeitEvidence::create([
                     'report_id' => $report->id,
                     'file_path' => $path,
-                    'file_type' => $file->getClientMimeType(),
+                    'file_type' => $file->getMimeType(),
                     'sha256_hash' => $hash,
                     'evidence_type' => 'photo_front',
                     'uploaded_at' => now(),

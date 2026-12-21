@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Http\Controllers\Api\Auth\PasswordController;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\User;
@@ -48,12 +49,44 @@ class AdminProfileController extends Controller
 
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
-            'email' => ['sometimes', 'email', 'unique:users,email,'.$user->id],
-            'phone' => ['sometimes', 'string', 'regex:/^255[0-9]{9}$/'],
+            // The address is how the password is reset, so a borrowed session
+            // must not be enough to move it: the current password is.
+            'email' => ['sometimes', 'email', 'max:255', 'unique:users,email,'.$user->id, 'unique:users,pending_email,'.$user->id],
+            'phone' => ['sometimes', 'string', 'regex:/^255[0-9]{9}$/', 'unique:users,phone,'.$user->id],
             'preferred_language' => ['sometimes', 'string', 'in:sw,en,lg,rw,fr'],
         ]);
 
-        $user->update($validated);
+        $emailChanges = isset($validated['email']) && strcasecmp($validated['email'], (string) $user->email) !== 0;
+        $phoneChanges = isset($validated['phone']) && $validated['phone'] !== $user->phone;
+
+        if ($emailChanges || $phoneChanges) {
+            $request->validate(['current_password' => ['required', 'string']]);
+
+            if (! $user->password || ! Hash::check($request->input('current_password'), $user->password)) {
+                throw ValidationException::withMessages([
+                    'current_password' => [__('auth_flows.current_password_wrong')],
+                ]);
+            }
+        }
+
+        // The new address waits in pending_email until its owner confirms it,
+        // the same as POST /api/auth/email/change.
+        if ($emailChanges) {
+            $user->forceFill([
+                'pending_email' => strtolower($validated['email']),
+                'pending_email_requested_at' => now(),
+            ]);
+        }
+        if ($phoneChanges) {
+            $user->forceFill(['phone_verified_at' => null]);
+        }
+        unset($validated['email']);
+
+        $user->fill($validated)->save();
+
+        if ($emailChanges) {
+            $user->sendPendingEmailVerificationNotification();
+        }
 
         return response()->json([
             'message' => 'Profile updated successfully.',
@@ -61,6 +94,7 @@ class AdminProfileController extends Controller
                 'uuid' => $user->uuid,
                 'name' => $user->name,
                 'email' => $user->email,
+                'pending_email' => $user->pending_email,
                 'phone' => $user->phone,
                 'preferred_language' => $user->preferred_language,
             ],
@@ -74,7 +108,7 @@ class AdminProfileController extends Controller
     {
         $request->validate([
             'current_password' => ['required', 'string'],
-            'new_password' => ['required', 'string', 'min:8', 'confirmed'],
+            'new_password' => ['required', 'confirmed', ...PasswordController::passwordRules()],
         ]);
 
         $user = $request->user();

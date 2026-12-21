@@ -23,7 +23,7 @@ class AiProviderManagementTest extends TestCase
     {
         parent::setUp();
         Tenant::firstOrCreate(['id' => 1], ['name' => 'Tanzania', 'country_code' => 'tz']);
-        $this->admin = User::factory()->create(['role' => 'admin', 'tenant_id' => 1]);
+        $this->admin = User::factory()->create(['role' => 'superadmin', 'tenant_id' => 1]);
         $this->farmer = User::factory()->create(['role' => 'farmer', 'tenant_id' => 1]);
     }
 
@@ -41,7 +41,7 @@ class AiProviderManagementTest extends TestCase
             ->postJson('/api/admin/ai/providers', [
                 'name' => 'Google Gemini Production',
                 'provider_type' => 'gemini',
-                'api_key' => 'AIzaSyCDkBhNce-7O-qp3n_RH_gdqwJ3pW2w2tg',
+                'api_key' => 'not-a-real-key-0001',
                 'model' => 'gemini-2.0-flash',
                 'is_default' => true,
             ]);
@@ -60,7 +60,7 @@ class AiProviderManagementTest extends TestCase
         $secretManager = app(SecretManagerServiceInterface::class);
         $decryptedKey = $secretManager->getSecret($provider->id);
 
-        $this->assertEquals('AIzaSyCDkBhNce-7O-qp3n_RH_gdqwJ3pW2w2tg', $decryptedKey);
+        $this->assertEquals('not-a-real-key-0001', $decryptedKey);
     }
 
     public function test_api_key_is_never_leaked_in_plain_text_in_api_responses(): void

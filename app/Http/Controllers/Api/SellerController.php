@@ -44,7 +44,7 @@ class SellerController extends Controller
             ->sum('total');
 
         $recentOrders = Order::where('seller_id', $sellerId)
-            ->with(['buyer', 'items'])
+            ->with(['buyer:id,uuid,name,phone', 'items'])
             ->orderByDesc('created_at')
             ->take(5)
             ->get()
@@ -101,7 +101,7 @@ class SellerController extends Controller
         }
 
         $orders = Order::where('seller_id', $request->user()->id)
-            ->with(['buyer', 'items'])
+            ->with(['buyer:id,uuid,name,phone', 'items'])
             ->orderByDesc('created_at')
             ->paginate(20);
 

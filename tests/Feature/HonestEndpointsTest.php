@@ -120,6 +120,8 @@ class HonestEndpointsTest extends TestCase
 
     public function test_sms_send_is_admin_only(): void
     {
+        config(['services.sms.provider' => 'log']);
+
         $payload = ['phone' => '255712000002', 'message' => 'Habari'];
 
         $this->actingAs($this->farmer)->postJson('/api/sms/send', $payload)->assertForbidden();

@@ -54,7 +54,7 @@ class IdentityController extends Controller
         }
 
         // Fail before sending an SMS we would refuse to act on anyway.
-        $owner = User::where('phone', $phone)->first();
+        $owner = User::where('phone', $phone)->whereNotNull('phone_verified_at')->first();
         if ($owner && $owner->id !== $user->id) {
             throw ValidationException::withMessages([
                 'phone' => [__('auth_flows.phone_taken')],

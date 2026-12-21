@@ -4,7 +4,6 @@ namespace App\Services\Verify;
 
 use App\Models\Advisory;
 use App\Models\AdvisoryDelivery;
-use App\Models\CommunityChannel;
 use App\Models\OutboundMessage;
 use App\Services\Spine\AuditTrail;
 use App\Services\Spine\ChannelBus;
@@ -46,26 +45,23 @@ class AdvisoryService
             ],
         ]);
 
-        $this->channelBus->send($msg, [
+        $sent = $this->channelBus->send($msg, [
             'geo_unit_ids' => $advisory->geo_unit_ids,
             'crop_ids' => $advisory->crop_ids,
         ], $channels);
 
-        // Part C Join Point: Target WhatsApp Alert Channels & Matching Local Groups
-        $alertChannels = CommunityChannel::alertChannels();
-        if ($advisory->geo_unit_ids && count($advisory->geo_unit_ids) > 0) {
-            $alertChannels->whereIn('geo_unit_id', $advisory->geo_unit_ids);
-        }
-
-        $matchingChannels = $alertChannels->get();
+        // "SENT" on the advisory means published in the app's advisory list.
+        // Nothing here knows who lives in a district yet, so no message
+        // reaches a phone, and the delivery rows have to say so.
+        $receipts = $sent->receipts()->pluck('status', 'channel_driver');
 
         foreach ($channels as $driver) {
             AdvisoryDelivery::create([
                 'advisory_id' => $advisory->id,
                 'channel_driver' => $driver,
-                'recipient_count' => $matchingChannels->count() + 1,
-                'status' => 'sent',
-                'sent_at' => now(),
+                'recipient_count' => $receipts->get($driver) === 'sent' ? 1 : 0,
+                'status' => $receipts->get($driver, 'no_recipient'),
+                'sent_at' => $receipts->get($driver) === 'sent' ? now() : null,
             ]);
         }
 

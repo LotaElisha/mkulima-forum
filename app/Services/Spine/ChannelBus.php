@@ -18,7 +18,11 @@ class ChannelBus
     }
 
     /**
-     * Dispatch an outbound message across one or more channel drivers.
+     * Send one message over one or more channels.
+     *
+     * Only SMS has a transport today. Every other driver is recorded as
+     * not_configured: this used to file a "delivered" receipt for push,
+     * WhatsApp, Telegram and email while sending nothing.
      */
     public function send(OutboundMessage $message, array $audience = [], array $channelDrivers = ['push', 'sms']): OutboundMessage
     {
@@ -26,56 +30,65 @@ class ChannelBus
         $message->status = 'processing';
         $message->save();
 
-        $recipientsCount = 0;
+        $delivered = 0;
+        $problems = [];
 
         foreach ($channelDrivers as $driver) {
             try {
-                $count = $this->dispatchToDriver($message, $driver, $audience);
-                $recipientsCount += $count;
+                $outcome = $this->dispatchToDriver($message, $driver, $audience);
             } catch (\Throwable $e) {
-                Log::error("ChannelBus dispatch error [{$driver}]: ".$e->getMessage());
-                $message->error_message = $e->getMessage();
+                Log::error("ChannelBus dispatch error [{$driver}]", ['exception' => $e]);
+                $outcome = 'failed';
+            }
+
+            if ($outcome === 'sent') {
+                $delivered++;
+            } else {
+                $problems[] = "{$driver}: {$outcome}";
             }
         }
 
-        $message->status = 'sent';
-        $message->sent_at = now();
-        $message->recipient_count = $recipientsCount;
+        $message->status = $delivered > 0 ? 'sent' : 'failed';
+        $message->sent_at = $delivered > 0 ? now() : null;
+        $message->recipient_count = $delivered;
+        $message->error_message = $problems === [] ? null : implode('; ', $problems);
         $message->save();
 
         return $message;
     }
 
-    protected function dispatchToDriver(OutboundMessage $message, string $driver, array $audience): int
+    /** @return string sent | failed | suppressed | no_recipient | not_configured */
+    protected function dispatchToDriver(OutboundMessage $message, string $driver, array $audience): string
     {
         $payload = $message->payload;
-        $title = $payload['title'] ?? 'Mkulima Forum Advisory';
-        $body = $payload['body'] ?? '';
+        $phone = $audience['phone'] ?? null;
 
-        // Handle SMS driver using SmsService
-        if ($driver === 'sms') {
-            $phone = $audience['phone'] ?? null;
-            if ($phone) {
-                if ($this->isSuppressed($phone, 'sms')) {
-                    Log::info("ChannelBus: Suppressed SMS to {$phone}");
+        if ($driver !== 'sms') {
+            $this->recordReceipt($message, $audience, $driver, 'not_configured');
 
-                    return 0;
-                }
-                $this->smsService->sendSms($phone, "{$title}: {$body}");
-                $this->recordReceipt($message, $phone, 'sms', 'delivered');
-
-                return 1;
-            }
+            return 'not_configured';
         }
 
-        // Handle in-app banner / push / whatsapp mock adapters
-        if (in_app_driver($driver)) {
-            $this->recordReceipt($message, $audience['user_id'] ?? null, $driver, 'delivered');
-
-            return 1;
+        if (! $phone) {
+            return 'no_recipient';
         }
 
-        return 0;
+        if ($this->isSuppressed($phone, 'sms')) {
+            return 'suppressed';
+        }
+
+        if (! $this->smsService->isConfigured()) {
+            $this->recordReceipt($message, $audience, 'sms', 'not_configured');
+
+            return 'not_configured';
+        }
+
+        $title = $payload['title'] ?? 'Mkulima Forum';
+        $result = $this->smsService->send($phone, "{$title}: ".($payload['body'] ?? ''), 'alert');
+        $status = ($result['success'] ?? false) ? 'sent' : 'failed';
+        $this->recordReceipt($message, $audience, 'sms', $status);
+
+        return $status;
     }
 
     protected function isSuppressed(string $identifier, string $driver): bool
@@ -85,20 +98,17 @@ class ChannelBus
             ->exists();
     }
 
-    protected function recordReceipt(OutboundMessage $message, mixed $identifier, string $driver, string $status): void
+    protected function recordReceipt(OutboundMessage $message, array $audience, string $driver, string $status): void
     {
         DeliveryReceipt::create([
             'message_id' => $message->id,
-            'recipient_identifier' => is_string($identifier) ? $identifier : null,
-            'user_id' => is_numeric($identifier) ? $identifier : null,
+            // Told apart by key. is_numeric() filed phone numbers as user ids.
+            'recipient_identifier' => $audience['phone'] ?? null,
+            'user_id' => $audience['user_id'] ?? null,
             'channel_driver' => $driver,
             'status' => $status,
-            'delivered_at' => now(),
+            // Accepted by the gateway is not delivered to the handset.
+            'delivered_at' => null,
         ]);
     }
-}
-
-function in_app_driver(string $driver): bool
-{
-    return in_array($driver, ['push', 'whatsapp_business', 'whatsapp_channel_link', 'telegram', 'email', 'in_app_banner', 'ussd_session']);
 }

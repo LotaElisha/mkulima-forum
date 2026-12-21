@@ -7,7 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Models\SocialAccount;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Auth\AccountIdentityService;
 use App\Services\Auth\SocialIdentityVerifier;
+use App\Services\Auth\StaffSecondFactor;
 use App\Services\OtpService;
 use App\Services\Seller\SellerStatus;
 use App\Services\SmsService;
@@ -31,7 +33,7 @@ class AuthController extends Controller
 
     protected ConfigRegistry $configRegistry;
 
-    public function __construct(OtpService $otpService, SmsService $smsService, ConfigRegistry $configRegistry)
+    public function __construct(OtpService $otpService, SmsService $smsService, ConfigRegistry $configRegistry, private readonly AccountIdentityService $identities)
     {
         $this->otpService = $otpService;
         $this->smsService = $smsService;
@@ -48,7 +50,7 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $user = User::where('email', $request->input('email'))->first();
+        $user = User::whereRaw('lower(email) = lower(?)', [$request->input('email')])->first();
 
         if (! $user || ! Hash::check($request->input('password'), $user->password)) {
             return response()->json([
@@ -56,13 +58,13 @@ class AuthController extends Controller
             ], 401);
         }
 
-        if ($user->status !== 'active') {
+        if (! $user->isUsable()) {
             return response()->json([
                 'message' => 'Account is not active.',
             ], 403);
         }
 
-        $token = $user->createToken('mobile-app', ['*'])->plainTextToken;
+        $token = $user->issueAccessToken('mobile-app');
 
         if ($request->header('X-Auth-Client') === 'web') {
             return response()->json([
@@ -143,8 +145,10 @@ class AuthController extends Controller
                 ]);
             }
 
-            $user = User::where('email', $email)->first();
-            if (! $user) {
+            $user = User::whereRaw('lower(email) = lower(?)', [$email])->first();
+            if ($user) {
+                $this->identities->secureForProvenEmail($user);
+            } else {
                 $user = User::provision([
                     'tenant_id' => $this->tenantId($validated['country_code'] ?? 'tz'),
                     'name' => $validated['name'] ?? $identity['name'] ?? Str::before($email, '@'),
@@ -168,7 +172,7 @@ class AuthController extends Controller
             return $user;
         });
 
-        if ($user->status !== 'active') {
+        if (! $user->isUsable()) {
             return response()->json(['message' => 'Account is not active.'], 403);
         }
 
@@ -185,14 +189,15 @@ class AuthController extends Controller
         return redirect()->away("intent://callback?{$query}#Intent;package={$package};scheme=signinwithapple;end");
     }
 
-    public function login(Request $request): JsonResponse
+    public function login(Request $request, StaffSecondFactor $secondFactor): JsonResponse
     {
         $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
+            'code' => ['nullable', 'string', 'max:64'],
         ]);
 
-        $user = User::where('email', $request->input('email'))->first();
+        $user = User::whereRaw('lower(email) = lower(?)', [$request->input('email')])->first();
 
         if (! $user || ! Hash::check($request->input('password'), $user->password)) {
             return response()->json([
@@ -200,7 +205,7 @@ class AuthController extends Controller
             ], 401);
         }
 
-        if ($user->status !== 'active') {
+        if (! $user->isUsable()) {
             return response()->json([
                 'message' => 'Account is not active.',
             ], 403);
@@ -210,7 +215,21 @@ class AuthController extends Controller
             return response()->json(['message' => 'Administrator access required.'], 403);
         }
 
-        $token = $user->createToken('admin-dashboard', ['*'])->plainTextToken;
+        $secondFactorPassed = false;
+        if ($user->requiresSecondFactor()) {
+            $secondFactorPassed = $secondFactor->verify($user, $request->input('code'));
+
+            if (! $secondFactorPassed) {
+                return response()->json([
+                    'message' => __($secondFactor->isEnrolled($user)
+                        ? 'auth_flows.second_factor_required'
+                        : 'auth_flows.second_factor_enrol'),
+                    'second_factor_required' => true,
+                ], 403);
+            }
+        }
+
+        $token = $user->issueAccessToken('admin-dashboard', $secondFactorPassed);
 
         $response = response()->json([
             'message' => 'Login successful.',
@@ -337,7 +356,7 @@ class AuthController extends Controller
         // Explicitly the sanctum guard: this route sits outside auth:sanctum,
         // so the default guard would not resolve a bearer token here.
         $currentUser = $request->user('sanctum');
-        $owner = User::where('phone', $phone)->first();
+        $owner = $this->identities->claimPhone($phone, $currentUser);
 
         if ($owner && $currentUser && $owner->id !== $currentUser->id) {
             return response()->json(['message' => __('auth_flows.phone_taken')], 422);
@@ -345,7 +364,11 @@ class AuthController extends Controller
 
         $user = $owner ?? $currentUser;
 
-        if (! $user && $purpose === 'login') {
+        if ($user && ! $user->isUsable()) {
+            return response()->json(['message' => 'Account is not active.'], 403);
+        }
+
+        if (! $user && $purpose !== 'register') {
             return response()->json([
                 'message' => 'User not found. Please register first.',
             ], 404);
@@ -387,7 +410,7 @@ class AuthController extends Controller
             ]);
         }
 
-        $token = $user->createToken('mobile-app', ['*'])->plainTextToken;
+        $token = $user->issueAccessToken('mobile-app');
 
         if ($request->header('X-Auth-Client') === 'web') {
             return response()->json([
@@ -445,7 +468,7 @@ class AuthController extends Controller
 
     private function authenticatedResponse(Request $request, User $user, string $message): JsonResponse
     {
-        $token = $user->createToken($request->header('X-Auth-Client') === 'web' ? 'web-app' : 'mobile-app', ['*'])->plainTextToken;
+        $token = $user->issueAccessToken($request->header('X-Auth-Client') === 'web' ? 'web-app' : 'mobile-app');
         $response = response()->json([
             'message' => $message,
             'token' => $request->header('X-Auth-Client') === 'web' ? null : $token,

@@ -2,6 +2,7 @@
 
 namespace App\Services\AI\Providers;
 
+use App\Exceptions\ProviderNotConfiguredException;
 use App\Services\AI\Contracts\AIProviderInterface;
 use App\Services\AI\DTO\AIResponse;
 use Illuminate\Support\Facades\Http;
@@ -51,7 +52,18 @@ class GeminiProvider implements AIProviderInterface
             $logged = true;
         }
 
-        throw new \RuntimeException('Gemini API key is not configured.');
+        throw new ProviderNotConfiguredException('ai', 'Gemini API key is not configured.');
+    }
+
+    /**
+     * The key goes in a header, not the query string: connection errors quote
+     * the URL, and those end up in logs and in last_connection_error.
+     *
+     * @return array<string, string>
+     */
+    protected function headers(): array
+    {
+        return ['Content-Type' => 'application/json', 'x-goog-api-key' => $this->apiKey];
     }
 
     public function generateText(array $messages, array $options = []): AIResponse
@@ -84,10 +96,10 @@ class GeminiProvider implements AIProviderInterface
             ];
         }
 
-        $url = "{$this->baseUrl}/v1beta/models/{$model}:generateContent?key={$this->apiKey}";
+        $url = "{$this->baseUrl}/v1beta/models/{$model}:generateContent";
 
         $response = Http::timeout($this->timeout)
-            ->withHeaders(['Content-Type' => 'application/json'])
+            ->withHeaders($this->headers())
             ->post($url, $payload);
 
         $latencyMs = (int) round((microtime(true) - $startTime) * 1000);
@@ -138,10 +150,10 @@ class GeminiProvider implements AIProviderInterface
             ];
         }
 
-        $url = "{$this->baseUrl}/v1beta/models/{$model}:generateContent?key={$this->apiKey}";
+        $url = "{$this->baseUrl}/v1beta/models/{$model}:generateContent";
 
         $response = Http::timeout($this->timeout)
-            ->withHeaders(['Content-Type' => 'application/json'])
+            ->withHeaders($this->headers())
             ->post($url, $payload);
 
         $latencyMs = (int) round((microtime(true) - $startTime) * 1000);
@@ -201,10 +213,10 @@ class GeminiProvider implements AIProviderInterface
             $payload['generationConfig'] = ['response_mime_type' => 'application/json'];
         }
 
-        $url = "{$this->baseUrl}/v1beta/models/{$model}:generateContent?key={$this->apiKey}";
+        $url = "{$this->baseUrl}/v1beta/models/{$model}:generateContent";
 
         $response = Http::timeout($this->timeout)
-            ->withHeaders(['Content-Type' => 'application/json'])
+            ->withHeaders($this->headers())
             ->post($url, $payload);
 
         $latencyMs = (int) round((microtime(true) - $startTime) * 1000);
@@ -245,8 +257,8 @@ class GeminiProvider implements AIProviderInterface
             }
 
             // Small test prompt
-            $url = "{$this->baseUrl}/v1beta/models/{$this->model}:generateContent?key={$this->apiKey}";
-            $response = Http::timeout(10)->post($url, [
+            $url = "{$this->baseUrl}/v1beta/models/{$this->model}:generateContent";
+            $response = Http::timeout(10)->withHeaders($this->headers())->post($url, [
                 'contents' => [
                     ['parts' => [['text' => 'Ping']]],
                 ],
@@ -305,8 +317,8 @@ class GeminiProvider implements AIProviderInterface
         }
 
         try {
-            $url = "{$this->baseUrl}/v1beta/models?key={$this->apiKey}";
-            $response = Http::timeout(10)->get($url);
+            $url = "{$this->baseUrl}/v1beta/models";
+            $response = Http::timeout(10)->withHeaders($this->headers())->get($url);
 
             if ($response->successful()) {
                 $modelsData = $response->json('models') ?? [];

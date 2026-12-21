@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Http\Controllers\Api\Auth\PasswordController;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -59,7 +60,7 @@ class VendorController extends Controller
             'store_location' => ['nullable', 'string', 'max:255'],
             'business_license' => ['nullable', 'string', 'max:255'],
             'store_description' => ['nullable', 'string'],
-            'password' => ['nullable', 'string', 'min:6'],
+            'password' => ['nullable', ...PasswordController::passwordRules()],
             'kyc_status' => ['nullable', 'string', 'in:verified,pending,unverified'],
         ]);
 
@@ -84,7 +85,8 @@ class VendorController extends Controller
             'store_description' => $validated['store_description'] ?? null,
             'password' => bcrypt($password),
             'status' => 'active',
-            'kyc_status' => $validated['kyc_status'] ?? 'verified',
+            // Never verified by default: it is a statement that someone looked.
+            'kyc_status' => $validated['kyc_status'] ?? 'pending',
         ]);
 
         // No password was chosen for them, so give them the one route in that
@@ -143,7 +145,8 @@ class VendorController extends Controller
             'store_description' => ['nullable', 'string'],
         ]);
 
-        $vendor->update($validated);
+        // status is not mass-assignable; update() dropped it silently.
+        $vendor->setPrivileged($validated);
 
         return response()->json([
             'message' => 'Vendor updated successfully.',
@@ -160,14 +163,14 @@ class VendorController extends Controller
             ->whereIn('role', ['agrodealer', 'seller'])
             ->firstOrFail();
 
-        $vendor->update([
+        $vendor->setPrivileged([
             'status' => 'suspended',
             'suspended_at' => now(),
             'suspension_reason' => request()->input('reason', 'Violation of platform policies'),
         ]);
 
         // Suspend all products
-        $vendor->products()->update(['status' => 'inactive']);
+        $vendor->products()->where('status', 'active')->update(['status' => 'suspended']);
 
         return response()->json([
             'message' => 'Vendor suspended successfully. All products deactivated.',
@@ -184,14 +187,14 @@ class VendorController extends Controller
             ->whereIn('role', ['agrodealer', 'seller'])
             ->firstOrFail();
 
-        $vendor->update([
+        $vendor->setPrivileged([
             'status' => 'active',
             'suspended_at' => null,
             'suspension_reason' => null,
         ]);
 
         return response()->json([
-            'message' => 'Vendor reactivated successfully.',
+            'message' => 'Vendor reactivated. Their products stay suspended until each is reviewed.',
             'vendor' => $vendor,
         ]);
     }

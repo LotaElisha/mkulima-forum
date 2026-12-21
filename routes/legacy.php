@@ -105,6 +105,8 @@ Route::prefix('v1')->group(function () {
 Route::prefix('admin')->middleware(['auth:sanctum', AdminMiddleware::class])->group(function () {
     Route::get('/verify/stats', [AdminVerifyController::class, 'stats']);
     Route::get('/verify/reports', [AdminVerifyController::class, 'reports']);
+    Route::get('/verify/evidence/{id}', [AdminVerifyController::class, 'evidence'])->whereNumber('id');
+    Route::get('/input-alerts/{uuid}/photo', [AdminVerifyController::class, 'alertPhoto']);
     Route::post('/verify/reports/{id}/escalate', [AdminVerifyController::class, 'escalateReport']);
     Route::post('/verify/advisories', [AdminVerifyController::class, 'storeAdvisory']);
     Route::put('/verify/dealers/{id}/status', [AdminVerifyController::class, 'updateDealerStatus']);
@@ -408,19 +410,20 @@ Route::prefix('admin')
         Route::get('/farms', [AdminFarmController::class, 'index']);
         Route::post('/farms', [AdminFarmController::class, 'store']);
 
-        // AI Management & Providers
+        // AI Management & Providers. Anything that stores, sends or redirects
+        // a provider key is superadmin only, like every other secret.
         Route::get('/ai/providers', [AiProviderController::class, 'index']);
-        Route::post('/ai/providers', [AiProviderController::class, 'store']);
+        Route::post('/ai/providers', [AiProviderController::class, 'store'])->middleware('superadmin');
         Route::get('/ai/providers/routes', [AiProviderController::class, 'getFeatureRoutes']);
-        Route::post('/ai/providers/routes', [AiProviderController::class, 'updateFeatureRoute']);
+        Route::post('/ai/providers/routes', [AiProviderController::class, 'updateFeatureRoute'])->middleware('superadmin');
         Route::get('/ai/providers/usage-stats', [AiProviderController::class, 'getStats']);
         Route::get('/ai/providers/{uuid}', [AiProviderController::class, 'show']);
-        Route::put('/ai/providers/{uuid}', [AiProviderController::class, 'update']);
-        Route::delete('/ai/providers/{uuid}', [AiProviderController::class, 'destroy']);
-        Route::post('/ai/providers/{uuid}/test', [AiProviderController::class, 'test']);
-        Route::post('/ai/providers/{uuid}/set-default', [AiProviderController::class, 'setDefault']);
-        Route::post('/ai/providers/{uuid}/toggle', [AiProviderController::class, 'toggle']);
-        Route::get('/ai/providers/{uuid}/models', [AiProviderController::class, 'getModels']);
+        Route::put('/ai/providers/{uuid}', [AiProviderController::class, 'update'])->middleware('superadmin');
+        Route::delete('/ai/providers/{uuid}', [AiProviderController::class, 'destroy'])->middleware('superadmin');
+        Route::post('/ai/providers/{uuid}/test', [AiProviderController::class, 'test'])->middleware('superadmin');
+        Route::post('/ai/providers/{uuid}/set-default', [AiProviderController::class, 'setDefault'])->middleware('superadmin');
+        Route::post('/ai/providers/{uuid}/toggle', [AiProviderController::class, 'toggle'])->middleware('superadmin');
+        Route::get('/ai/providers/{uuid}/models', [AiProviderController::class, 'getModels'])->middleware('superadmin');
 
         Route::get('/ai/stats', [AiManagementController::class, 'stats']);
         Route::get('/ai/scans', [AiManagementController::class, 'scans']);

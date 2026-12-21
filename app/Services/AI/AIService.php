@@ -2,6 +2,7 @@
 
 namespace App\Services\AI;
 
+use App\Exceptions\ProviderNotConfiguredException;
 use App\Models\AiFeatureRoute;
 use App\Models\AiProvider;
 use App\Models\AiUsageLog;
@@ -18,6 +19,9 @@ use Illuminate\Support\Facades\Log;
 
 class AIService
 {
+    /** Provider types with a real adapter. */
+    public const SUPPORTED_TYPES = ['gemini', 'openai'];
+
     protected SecretManagerServiceInterface $secretManager;
 
     public function __construct(SecretManagerServiceInterface $secretManager)
@@ -187,7 +191,9 @@ class AIService
         return match ($providerModel->provider_type) {
             'gemini' => new GeminiProvider($config),
             'openai' => new OpenAIProvider($config),
-            default => new GeminiProvider($config),
+            // This used to fall through to the Gemini adapter, which sent
+            // another vendor's key to Google and reported the wrong error.
+            default => throw new ProviderNotConfiguredException('ai', "No adapter for provider type [{$providerModel->provider_type}]."),
         };
     }
 

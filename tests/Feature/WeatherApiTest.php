@@ -200,6 +200,7 @@ class WeatherApiTest extends TestCase
             ->assertJsonPath('advisory.0.title', 'Ushauri wa Gemini');
 
         Http::assertSent(fn ($request) => str_contains($request->url(), 'generativelanguage.googleapis.com')
-            && str_contains($request->url(), 'key=test-key'));
+            && $request->hasHeader('x-goog-api-key', 'test-key')
+            && ! str_contains($request->url(), 'test-key'));
     }
 }

@@ -5,14 +5,14 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\MarketPrice;
 use App\Models\SmsLog;
+use App\Services\SmsService;
 use App\Services\WeatherService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class SmsController extends Controller
 {
-    public function send(Request $request): JsonResponse
+    public function send(Request $request, SmsService $sms): JsonResponse
     {
         $request->validate([
             'phone' => ['required', 'string'],
@@ -20,25 +20,24 @@ class SmsController extends Controller
             'type' => ['nullable', 'string', 'in:alert,otp,marketing,advisory'],
         ]);
 
-        $user = $request->user();
+        if (! $sms->isConfigured()) {
+            return response()->json(['message' => 'The SMS gateway is not configured.'], 503);
+        }
 
-        // Log the SMS
-        $sms = SmsLog::create([
-            'uuid' => (string) Str::uuid(),
-            'user_id' => $user?->id,
-            'phone' => $request->input('phone'),
-            'message' => $request->input('message'),
-            'type' => $request->input('type', 'alert'),
-            'gateway' => 'africastalking',
-            'status' => 'sent',
-        ]);
+        $result = $sms->send(
+            $request->input('phone'),
+            $request->input('message'),
+            $request->input('type', 'alert'),
+            $request->user()->id
+        );
 
-        // In production, integrate with Africa's Talking or Twilio
-        // For demo, just log it
+        if (! ($result['success'] ?? false)) {
+            return response()->json(['message' => 'The SMS gateway did not accept the message.'], 502);
+        }
 
         return response()->json([
-            'message' => 'SMS queued successfully',
-            'sms_id' => $sms->uuid,
+            'message' => 'SMS accepted by the gateway',
+            'sms_id' => $result['log_uuid'] ?? null,
         ]);
     }
 
@@ -62,7 +61,20 @@ class SmsController extends Controller
 
     public function callback(Request $request): JsonResponse
     {
-        // Webhook for SMS delivery callbacks
+        // Africa's Talking posts id + status, Twilio MessageSid + MessageStatus.
+        $messageId = (string) ($request->input('id') ?? $request->input('MessageSid') ?? '');
+        $status = strtolower((string) ($request->input('status') ?? $request->input('MessageStatus') ?? ''));
+
+        $state = match ($status) {
+            'success', 'delivered' => 'delivered',
+            'failed', 'rejected', 'undelivered', 'expired', 'absentsubscriber' => 'failed',
+            default => null,
+        };
+
+        if ($messageId !== '' && $state) {
+            SmsLog::where('message_id', $messageId)->update(['status' => $state]);
+        }
+
         return response()->json([
             'status' => 'received',
         ]);
@@ -103,7 +115,7 @@ class SmsController extends Controller
             return 'Tumia: BEI [zao], mfano: BEI mahindi';
         }
 
-        $prices = MarketPrice::where('commodity', 'like', "%{$commodity}%")
+        $prices = MarketPrice::where('commodity', 'ilike', "%{$commodity}%")
             ->whereIn('id', function ($sub) {
                 $sub->selectRaw('max(id)')->from('market_prices')->groupBy('market');
             })

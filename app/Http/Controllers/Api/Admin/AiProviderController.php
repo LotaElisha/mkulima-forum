@@ -6,12 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Models\AiFeatureRoute;
 use App\Models\AiProvider;
 use App\Models\AiUsageLog;
+use App\Models\User;
 use App\Services\AI\AIService;
 use App\Services\AI\Secrets\SecretManagerServiceInterface;
+use App\Services\Spine\AuditTrail;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class AiProviderController extends Controller
 {
@@ -49,9 +52,9 @@ class AiProviderController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'provider_type' => ['required', 'string', 'in:gemini,openai,kimi,claude,deepseek,groq,openrouter,custom'],
+            'provider_type' => ['required', 'string', 'in:'.implode(',', AIService::SUPPORTED_TYPES)],
             'api_key' => ['required', 'string', 'min:3'],
-            'base_url' => ['nullable', 'string', 'url'],
+            'base_url' => ['nullable', 'string', 'url:https', 'max:255'],
             'model' => ['required', 'string', 'max:255'],
             'status' => ['nullable', 'string', 'in:active,inactive'],
             'is_default' => ['nullable', 'boolean'],
@@ -90,7 +93,7 @@ class AiProviderController extends Controller
                 'updated_by' => $user?->id,
             ]);
 
-            $this->secretManager->storeSecret($provider->id, $validated['api_key']);
+            $this->storeKey($provider, $validated['api_key'], $user);
             DB::commit();
 
             $this->aiService->clearCache();
@@ -105,6 +108,15 @@ class AiProviderController extends Controller
 
             return response()->json(['message' => 'Failed to save AI provider configuration.'], 500);
         }
+    }
+
+    private function storeKey(AiProvider $provider, string $key, ?User $actor): void
+    {
+        if (! $this->secretManager->storeSecret($provider->id, $key)) {
+            throw new \RuntimeException('The API key could not be stored.');
+        }
+
+        app(AuditTrail::class)->record($provider, 'secret rotated', actor: $actor, source: 'admin');
     }
 
     /**
@@ -131,9 +143,9 @@ class AiProviderController extends Controller
 
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
-            'provider_type' => ['sometimes', 'string', 'in:gemini,openai,kimi,claude,deepseek,groq,openrouter,custom'],
+            'provider_type' => ['sometimes', 'string', 'in:'.implode(',', AIService::SUPPORTED_TYPES)],
             'api_key' => ['nullable', 'string', 'min:3'],
-            'base_url' => ['nullable', 'string', 'url'],
+            'base_url' => ['nullable', 'string', 'url:https', 'max:255'],
             'model' => ['sometimes', 'string', 'max:255'],
             'status' => ['sometimes', 'string', 'in:active,inactive'],
             'is_default' => ['sometimes', 'boolean'],
@@ -145,6 +157,17 @@ class AiProviderController extends Controller
             'rate_limit' => ['nullable', 'integer'],
             'additional_config' => ['nullable', 'array'],
         ]);
+
+        // Where the key is sent is part of the key. Pointing a saved one at a
+        // new host would hand it to whoever runs that host.
+        $destinationChanges = (isset($validated['base_url']) && $validated['base_url'] !== $provider->base_url)
+            || (isset($validated['provider_type']) && $validated['provider_type'] !== $provider->provider_type);
+
+        if ($destinationChanges && empty($validated['api_key'])) {
+            throw ValidationException::withMessages([
+                'api_key' => ['Enter the API key again when changing the provider type or address.'],
+            ]);
+        }
 
         $user = $request->user();
 
@@ -176,7 +199,7 @@ class AiProviderController extends Controller
             $provider->update($updateData);
 
             if (! empty($validated['api_key'])) {
-                $this->secretManager->storeSecret($provider->id, $validated['api_key']);
+                $this->storeKey($provider, $validated['api_key'], $user);
             }
 
             DB::commit();
@@ -295,12 +318,12 @@ class AiProviderController extends Controller
         $routes = AiFeatureRoute::with(['provider'])->get();
 
         $defaultFeatures = [
-            'plant_diagnosis' => 'Plant Disease Scanner (Gemini 3 Flash)',
-            'farmer_chat' => 'Virtual Agronomist Chat (Gemini 3 Flash)',
+            'plant_diagnosis' => 'Plant Disease Scanner',
+            'farmer_chat' => 'Virtual Agronomist Chat',
             'input_label_check' => 'Agri-Input Label Verification',
             'agronomist_kb' => 'Agricultural Knowledge Base RAG',
-            'smart_search' => 'Smart Marketplace Search (Gemini 3 Flash)',
-            'weather_crop_advisory' => 'Weather & Crop Advisory Engine (Gemini 3 Pro + Search Grounding)',
+            'smart_search' => 'Smart Marketplace Search',
+            'weather_crop_advisory' => 'Weather & Crop Advisory Engine',
             'document_analysis' => 'Document & Certificate Analysis',
         ];
 

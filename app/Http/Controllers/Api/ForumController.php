@@ -7,6 +7,7 @@ use App\Models\ForumCategory;
 use App\Models\ForumReply;
 use App\Models\ForumThread;
 use App\Models\ForumVote;
+use App\Support\UploadRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -91,8 +92,8 @@ class ForumController extends Controller
             'forum_category_id' => ['required', 'exists:forum_categories,id'],
             'title' => ['required', 'string', 'max:255'],
             'body' => ['required', 'string'],
-            'media' => ['nullable', 'array'],
-            'media.*' => ['file', 'max:5120'],
+            'media' => ['nullable', 'array', 'max:5'],
+            'media.*' => UploadRules::raster(5120),
             'language' => ['nullable', 'string', 'in:sw,en,lg,rw,fr'],
             'region' => ['nullable', 'string', 'max:64'],
         ]);
@@ -160,8 +161,8 @@ class ForumController extends Controller
         $validated = $request->validate([
             'body' => ['required', 'string'],
             'parent_id' => ['nullable', 'exists:forum_replies,id'],
-            'media' => ['nullable', 'array'],
-            'media.*' => ['file', 'max:5120'],
+            'media' => ['nullable', 'array', 'max:5'],
+            'media.*' => UploadRules::raster(5120),
         ]);
 
         $validated['forum_thread_id'] = $thread->id;
@@ -220,7 +221,7 @@ class ForumController extends Controller
 
         $canMark = $thread->user_id === $user->id
             || $user->is_verified_expert
-            || $user->hasRole('admin');
+            || $user->isAdmin();
 
         if (! $canMark) {
             return response()->json(['message' => 'Not authorized.'], 403);

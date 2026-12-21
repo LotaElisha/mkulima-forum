@@ -7,10 +7,12 @@ use App\Models\Category;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Services\Seller\SellerStatus;
 use App\Support\UploadRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class MarketplaceController extends Controller
 {
@@ -106,13 +108,13 @@ class MarketplaceController extends Controller
     /**
      * Create product (agrodealer only)
      */
-    public function createProduct(Request $request): JsonResponse
+    public function createProduct(Request $request, SellerStatus $sellers): JsonResponse
     {
         $user = $request->user();
 
-        if (! $user->isAgrodealer()) {
+        if (! $sellers->canListProducts($user)) {
             return response()->json([
-                'message' => 'Only verified agrodealers can list products.',
+                'message' => __('marketplace.seller_not_approved'),
             ], 403);
         }
 
@@ -162,8 +164,13 @@ class MarketplaceController extends Controller
             'description' => ['sometimes', 'string'],
             'price' => ['sometimes', 'numeric', 'min:0'],
             'stock_quantity' => ['sometimes', 'integer', 'min:0'],
-            'status' => ['sometimes', 'in:draft,active,out_of_stock,suspended'],
+            'status' => ['sometimes', 'in:draft,active,out_of_stock'],
         ]);
+
+        // A moderator took it down; the seller does not get to put it back.
+        if ($product->status === 'suspended' && isset($validated['status'])) {
+            return response()->json(['message' => __('marketplace.product_suspended')], 403);
+        }
 
         $product->update($validated);
 
@@ -213,15 +220,23 @@ class MarketplaceController extends Controller
             $sellerId = null;
             $orderItems = [];
 
-            foreach ($validated['items'] as $item) {
-                $product = Product::where('uuid', $item['product_uuid'])->active() - \u003einStock() - \u003efirstOrFail();
+            // Same lock order for everyone, so overlapping orders cannot deadlock.
+            foreach (collect($validated['items'])->sortBy('product_uuid') as $item) {
+                // Locked, so two buyers cannot both take the last bag.
+                $product = Product::where('uuid', $item['product_uuid'])->active()->lockForUpdate()->first();
+
+                if (! $product) {
+                    throw ValidationException::withMessages(['items' => [__('marketplace.product_unavailable')]]);
+                }
 
                 if ($product->stock_quantity < $item['quantity']) {
-                    throw new \Exception("Insufficient stock for {$product->name}");
+                    throw ValidationException::withMessages([
+                        'items' => [__('marketplace.insufficient_stock', ['product' => $product->name])],
+                    ]);
                 }
 
                 if ($sellerId && $sellerId !== $product->user_id) {
-                    throw new \Exception('All items must be from the same seller.');
+                    throw ValidationException::withMessages(['items' => [__('marketplace.one_seller_per_order')]]);
                 }
 
                 $sellerId = $product->user_id;
