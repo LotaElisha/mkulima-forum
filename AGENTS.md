@@ -12,7 +12,8 @@ read as bugs to an agent that has not been told why they are there.
 | `mkulima_app/` | Flutter client (Android + web; there is no `ios/`) |
 | `admin-dashboard/` | Legacy React admin. Filament serves `/admin`. Do not build this app into `public/admin`. |
 | `resources/views/` | Blade public site |
-| `docs/` | `FLUTTER_HANDOFF.md`, `CONFIGURATION.md` |
+| `docs/` | `FLUTTER_HANDOFF.md`, `CONFIGURATION.md`, `adr/`, `audit/`, `gates/` |
+| `app/Domain/` | New modules (ADR-001). Existing code is not moved there for symmetry. |
 | `MKULIMA_FORUM_AUDIT.md` | Every finding, classified P0–P3 |
 | `GO_LIVE_CHECKLIST.md` | What is done and what still blocks launch |
 
@@ -22,7 +23,8 @@ language is Swahili. Design floor is 360px wide.
 ## Commands
 
 ```bash
-php artisan test                      # 249 tests (247 pass, 2 skipped) - keep it that way
+php artisan test                      # 327 tests (325 pass, 2 skipped) - keep it that way
+vendor/bin/phpstan analyse            # a new problem fails; do not grow the baseline
 php artisan mkulima:preflight         # gates a deploy on every blocking item
 cd mkulima_app && ./scripts/verify.sh # pub get, codegen, analyze, test, APK
 ```
@@ -56,6 +58,20 @@ Each was a real finding. Reverting one reopens the hole it closed.
   off it, so the platform's own domain cannot be lent to a phishing link.
 - **Release builds refuse to sign without `android/key.properties`.** Debug keys
   must never sign a published APK.
+- **Tokens come from `User::issueAccessToken()`**, never `createToken()`
+  directly. It leaves admin ability off when a second factor is due, so that
+  the API is not a way round the panel's.
+- **Staff accounts and permissions** are changed only behind
+  `canManageAccount()`, `canGrantRole()` and `authorizePermissionGrant()`.
+- **Count attempts with `RateLimiter`, not `Cache::increment()`.** On the
+  `database` cache store increment does nothing for a missing key.
+- **A register match needs the whole number or name**, and never says a pack
+  is genuine. The wording is "inashukiwa kuwa bandia" / "suspected
+  counterfeit".
+- **Counterfeit evidence stays on the private disk.**
+- **Report what happened.** A provider with no credentials throws
+  `ProviderNotConfiguredException` or records `not_configured`. Never return
+  success, a sample price or a made-up confidence in its place.
 - **Never merge two accounts automatically.** `AccountIdentityService` refuses
   when an identity belongs to a different account. Merging moves farm records
   and wallet balances, and must not be reachable by someone holding a phone
