@@ -77,14 +77,18 @@ class EscrowService
      */
     public function releaseFunds(Escrow $escrow): array
     {
-        if ($escrow->status !== 'held') {
-            return [
-                'success' => false,
-                'message' => 'Escrow is not in held status',
-            ];
-        }
-
         return DB::transaction(function () use ($escrow) {
+            // Read again under a lock: two confirmations, or a release and a
+            // refund, could both pass a check made on a stale copy.
+            $escrow = Escrow::withoutGlobalScopes()->lockForUpdate()->findOrFail($escrow->id);
+
+            if ($escrow->status !== 'held') {
+                return [
+                    'success' => false,
+                    'message' => 'Escrow is not in held status',
+                ];
+            }
+
             $escrow->update([
                 'status' => 'released',
                 'released_at' => now(),
@@ -113,14 +117,18 @@ class EscrowService
      */
     public function refundBuyer(Escrow $escrow, string $reason): array
     {
-        if (! in_array($escrow->status, ['held', 'pending'])) {
-            return [
-                'success' => false,
-                'message' => 'Escrow cannot be refunded',
-            ];
-        }
-
         return DB::transaction(function () use ($escrow, $reason) {
+            $escrow = Escrow::withoutGlobalScopes()->lockForUpdate()->findOrFail($escrow->id);
+
+            // Pending means no money arrived, so there is nothing to give back
+            // and no ledger entry to write. Buyers cancel those instead.
+            if (! in_array($escrow->status, ['held', 'disputed'], true)) {
+                return [
+                    'success' => false,
+                    'message' => 'Escrow cannot be refunded',
+                ];
+            }
+
             $escrow->update([
                 'status' => 'refunded',
                 'released_at' => now(),
@@ -139,6 +147,41 @@ class EscrowService
             return [
                 'success' => true,
                 'message' => 'Refund processed successfully',
+            ];
+        });
+    }
+
+    /**
+     * What a buyer may do alone: cancel before paying, or open a dispute after.
+     *
+     * A buyer used to be able to refund a held escrow by themselves, including
+     * after the goods had arrived. Staff decide a dispute.
+     */
+    public function requestRefund(Escrow $escrow, string $reason): array
+    {
+        return DB::transaction(function () use ($escrow, $reason) {
+            $escrow = Escrow::withoutGlobalScopes()->lockForUpdate()->findOrFail($escrow->id);
+
+            $next = match ($escrow->status) {
+                'pending' => 'failed',
+                'held' => 'disputed',
+                default => null,
+            };
+
+            if ($next === null) {
+                return ['success' => false, 'message' => __('payments.refund_not_possible')];
+            }
+
+            $escrow->update(['status' => $next, 'failure_reason' => $reason]);
+
+            if ($next === 'disputed') {
+                $escrow->order->update(['status' => 'disputed']);
+            }
+
+            return [
+                'success' => true,
+                'status' => $next,
+                'message' => __($next === 'disputed' ? 'payments.dispute_opened' : 'payments.payment_cancelled'),
             ];
         });
     }
@@ -173,6 +216,16 @@ class EscrowService
 
             if (! $escrow) {
                 Log::warning('Escrow not found for checkout request', ['checkout_id' => $checkoutRequestId]);
+
+                return;
+            }
+
+            if ($resultCode === 0 && $escrow->status === 'failed') {
+                // Money arrived for an attempt we had closed. Someone has to
+                // look at it; dropping it silently would lose a farmer's cash.
+                Log::critical('Payment received for a closed escrow; reconcile by hand', [
+                    'escrow_id' => $escrow->id,
+                ]);
 
                 return;
             }
@@ -237,12 +290,12 @@ class EscrowService
     /**
      * Get escrow statistics
      */
-    public function getStats(?int $sellerId = null): array
+    public function getStats(?int $userId = null): array
     {
         $query = Escrow::query();
 
-        if ($sellerId) {
-            $query->where('seller_id', $sellerId);
+        if ($userId) {
+            $query->where(fn ($q) => $q->where('buyer_id', $userId)->orWhere('seller_id', $userId));
         }
 
         return [

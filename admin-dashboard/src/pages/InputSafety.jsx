@@ -339,12 +339,12 @@ export default function InputSafetyPage() {
                     {a.photo_path ? (
                       <div className="relative group overflow-hidden rounded-lg border bg-gray-50 aspect-video md:aspect-auto md:h-32 flex items-center justify-center">
                         <img
-                          src={`/storage/${a.photo_path}`}
+                          src={`/api/admin/input-alerts/${a.uuid}/photo`}
                           alt="Report attachment"
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                         />
                         <button
-                          onClick={() => setActivePhoto(`/storage/${a.photo_path}`)}
+                          onClick={() => setActivePhoto(`/api/admin/input-alerts/${a.uuid}/photo`)}
                           className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center gap-1.5 text-white font-medium text-xs transition-opacity"
                         >
                           <Eye className="w-4 h-4" /> View Fullscreen

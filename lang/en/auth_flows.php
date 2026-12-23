@@ -23,4 +23,6 @@ return [
     'otp_attempts' => 'Too many incorrect codes. Try again later.',
     'otp_invalid' => 'That code is wrong or has expired.',
     'report_lookup_uuid' => 'Look up a report using the reference you were given when you submitted it.',
+    'second_factor_required' => 'Enter the code from your authenticator app to use admin tools.',
+    'second_factor_enrol' => 'Set up two-step sign-in in the admin panel before using admin tools.',
 ];

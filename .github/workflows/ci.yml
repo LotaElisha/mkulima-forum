@@ -63,6 +63,11 @@ jobs:
       - name: Run migrations
         run: php artisan migrate --env=testing --force
 
+      - name: Roll the newest migrations back and forward
+        run: |
+          php artisan migrate:rollback --step=4 --env=testing --force
+          php artisan migrate --env=testing --force
+
       - name: Run tests on Postgres
         # phpunit.xml forces DB_* to this service's mkulima_test database.
         # Coverage gate re-enabled once the suite grows (see REDESIGN.md Phase 2)
@@ -136,3 +141,15 @@ jobs:
           tools: pint
       - name: Run Laravel Pint
         run: pint --test
+
+  static-analysis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+      - run: composer install --no-interaction --prefer-dist
+      # Known problems are listed in phpstan-baseline.neon. A new one fails.
+      - name: Run Larastan
+        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress

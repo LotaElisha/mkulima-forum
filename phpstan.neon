@@ -1,0 +1,10 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    level: 5
+    paths:
+        - app
+    # Everything found when this was added is in the baseline. Shrink it; do
+    # not regenerate it to hide something new.

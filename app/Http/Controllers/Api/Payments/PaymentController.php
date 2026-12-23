@@ -125,9 +125,10 @@ class PaymentController extends Controller
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
-        $result = $this->escrowService->refundBuyer($escrow, $request->input('reason', 'Buyer requested refund'));
+        $validated = $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
+        $result = $this->escrowService->requestRefund($escrow, $validated['reason'] ?? 'Buyer requested refund');
 
-        return response()->json($result);
+        return response()->json($result, $result['success'] ? 200 : 409);
     }
 
     /**
@@ -192,7 +193,8 @@ class PaymentController extends Controller
     public function stats(Request $request): JsonResponse
     {
         $stats = $this->escrowService->getStats(
-            $request->user()->role === 'seller' ? $request->user()->id : null
+            // Platform totals are for staff. Everyone else sees their own.
+            $request->user()->isAdmin() ? null : $request->user()->id
         );
 
         return response()->json($stats);

@@ -3,6 +3,7 @@
 namespace App\Services\Auth;
 
 use App\Models\User;
+use App\Services\Spine\AuditTrail;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -28,6 +29,61 @@ use Illuminate\Validation\ValidationException;
  */
 class AccountIdentityService
 {
+    public function __construct(private readonly AuditTrail $audit) {}
+
+    /**
+     * The account a proven phone number signs in to, if there is one.
+     *
+     * Call only after the caller has proved the number. An address typed at
+     * registration is a claim, not proof: matching on it would let someone
+     * register with a stranger's number and have that stranger land in their
+     * account. So an unproven claim on an account that has another way in is
+     * released, never matched and never merged. Where the number is the
+     * account's only identity (a customer entered by staff at a till, say) the
+     * person holding the SIM is its owner.
+     */
+    public function claimPhone(string $phone, ?User $currentUser = null): ?User
+    {
+        $owner = User::where('phone', $phone)->first();
+
+        if (! $owner || $owner->phone_verified_at || $currentUser?->is($owner)) {
+            return $owner;
+        }
+
+        if ($owner->email === null && ! $owner->socialAccounts()->exists()) {
+            return $owner;
+        }
+
+        $owner->setPrivileged(['phone' => null]);
+        $this->audit->record($owner, 'phone.unverified_claim_released', null, null, $currentUser, 'auth');
+
+        return null;
+    }
+
+    /**
+     * Take over an account whose address was never proved, for the person who
+     * has just proved it (a social provider vouched for them).
+     *
+     * Someone else may have registered it first with a password of their own.
+     * Whatever they set up stops working here.
+     */
+    public function secureForProvenEmail(User $user): void
+    {
+        if ($user->hasVerifiedEmail()) {
+            return;
+        }
+
+        $user->tokens()->delete();
+        $user->setPrivileged([
+            'password' => null,
+            'remember_token' => null,
+            'pending_email' => null,
+            'phone' => $user->phone_verified_at ? $user->phone : null,
+            'email_verified_at' => now(),
+        ]);
+        $this->audit->record($user, 'account.secured_by_proven_email', null, null, $user, 'auth');
+    }
+
     /**
      * Resolve a verified phone number to an account.
      *
@@ -37,7 +93,7 @@ class AccountIdentityService
      */
     public function resolveByPhone(string $phone, ?User $currentUser, callable $createNew): User
     {
-        $owner = User::where('phone', $phone)->first();
+        $owner = $this->claimPhone($phone, $currentUser);
 
         // Rule 1 — the number already belongs to someone.
         if ($owner) {

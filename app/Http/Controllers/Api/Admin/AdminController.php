@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Http\Controllers\Api\Auth\PasswordController;
 use App\Http\Controllers\Controller;
 use App\Models\DiseaseScan;
 use App\Models\Escrow;
@@ -12,6 +13,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\Payments\EscrowService;
 use App\Services\SmsService;
+use App\Services\Spine\AuditTrail;
 use App\Services\Spine\ConfigRegistry;
 use App\Support\Roles;
 use App\Support\UploadRules;
@@ -134,6 +136,7 @@ class AdminController extends Controller
     public function updateUser(Request $request, string $uuid): JsonResponse
     {
         $user = User::where('uuid', $uuid)->firstOrFail();
+        $this->authorizeAccountChange($request, $user);
 
         $validated = $request->validate([
             'name' => 'sometimes|string|max:255',
@@ -146,6 +149,7 @@ class AdminController extends Controller
         ]);
 
         if (isset($validated['role']) && $validated['role'] !== $user->role) {
+            abort_unless($request->user()->canGrantRole($validated['role']), 403, 'Only a superadmin may grant a staff role.');
             $user->syncRoles([$validated['role']]);
         }
 
@@ -165,12 +169,14 @@ class AdminController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'nullable|email|unique:users',
             'phone' => 'required|string|regex:/^255[0-9]{9}$/|unique:users',
-            'password' => 'required|string|min:8',
+            'password' => ['required', ...PasswordController::passwordRules()],
             'role' => 'required|string|'.Roles::rule(),
             'tenant_id' => 'required|exists:tenants,id',
             'kyc_status' => 'string|in:pending,verified,rejected,not_submitted',
             'status' => 'string|in:active,suspended',
         ]);
+
+        abort_unless($request->user()->canGrantRole($validated['role']), 403, 'Only a superadmin may grant a staff role.');
 
         $validated['password'] = bcrypt($validated['password']);
         $validated['uuid'] = Str::uuid();
@@ -189,9 +195,20 @@ class AdminController extends Controller
         ], 201);
     }
 
-    public function deleteUser(string $uuid): JsonResponse
+    /** A plain admin must not edit, suspend or delete an admin or superadmin. */
+    private function authorizeAccountChange(Request $request, User $target): void
+    {
+        abort_unless(
+            $request->user()->canManageAccount($target) || $request->user()->is($target),
+            403,
+            'Only a superadmin may change a staff account.'
+        );
+    }
+
+    public function deleteUser(Request $request, string $uuid): JsonResponse
     {
         $user = User::where('uuid', $uuid)->firstOrFail();
+        $this->authorizeAccountChange($request, $user);
 
         // Prevent deleting self
         if ($user->id === auth()->id()) {
@@ -316,6 +333,9 @@ class AdminController extends Controller
             ->latest()
             ->paginate(20);
 
+        // Hidden everywhere else. The reviewer is the one person who needs it.
+        $users->getCollection()->each->makeVisible('kyc_documents');
+
         return response()->json([
             'kyc' => $users,
         ]);
@@ -324,7 +344,12 @@ class AdminController extends Controller
     public function verifyKyc(Request $request, string $uuid): JsonResponse
     {
         $user = User::where('uuid', $uuid)->firstOrFail();
-        $user->setPrivileged(['kyc_status' => 'verified']);
+        $user->setPrivileged([
+            'kyc_status' => 'verified',
+            'kyc_verified_at' => now(),
+            'kyc_rejection_reason' => null,
+        ]);
+        app(AuditTrail::class)->record($user, 'kyc.verified', actor: $request->user(), source: 'admin');
 
         return response()->json([
             'message' => 'KYC verified',
@@ -334,11 +359,14 @@ class AdminController extends Controller
 
     public function rejectKyc(Request $request, string $uuid): JsonResponse
     {
+        $validated = $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
         $user = User::where('uuid', $uuid)->firstOrFail();
         $user->setPrivileged([
             'kyc_status' => 'rejected',
-            'kyc_rejection_reason' => $request->input('reason'),
+            'kyc_verified_at' => null,
+            'kyc_rejection_reason' => $validated['reason'] ?? null,
         ]);
+        app(AuditTrail::class)->record($user, 'kyc.rejected', actor: $request->user(), source: 'admin');
 
         return response()->json([
             'message' => 'KYC rejected',
@@ -525,7 +553,11 @@ class AdminController extends Controller
             'permissions.*' => ['string', 'exists:permissions,name'],
         ]);
 
+        $request->user()->authorizePermissionGrant($user, $validated['permissions']);
+
+        $before = $user->getDirectPermissions()->pluck('name')->all();
         $user->syncPermissions($validated['permissions']);
+        app(AuditTrail::class)->record($user, 'permissions.changed', $before, $validated['permissions'], $request->user(), 'admin');
 
         return response()->json([
             'message' => 'User permissions updated successfully',

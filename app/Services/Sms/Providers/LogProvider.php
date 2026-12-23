@@ -23,11 +23,16 @@ class LogProvider implements SmsProvider
 
     public function isConfigured(): bool
     {
-        return true;
+        // Nothing reaches a phone, so in production this is not a gateway.
+        return ! app()->isProduction();
     }
 
     public function send(string $phone, string $message): SmsDeliveryResult
     {
+        if (! $this->isConfigured()) {
+            return SmsDeliveryResult::failed($this->name(), 'The log driver does not deliver messages.');
+        }
+
         Log::info('SMS (log provider, not delivered)', [
             'to' => $phone,
             'message' => $message,

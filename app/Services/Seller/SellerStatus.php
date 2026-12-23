@@ -36,6 +36,24 @@ class SellerStatus
         return in_array($user->role, Roles::SELLERS, true);
     }
 
+    /**
+     * Whether this account may put goods in front of farmers.
+     *
+     * Stricter than canSell(): agrodealer and seller can be picked at
+     * registration, so the role alone says nothing about who the person is.
+     * Either someone approved their application, or their identity was checked.
+     */
+    public function canListProducts(User $user): bool
+    {
+        if (! $this->canSell($user)) {
+            return false;
+        }
+
+        return $user->isAdmin()
+            || $user->kyc_status === 'verified'
+            || $this->latestApplication($user)?->status === SellerApplication::APPROVED;
+    }
+
     public function state(User $user): string
     {
         if ($this->canSell($user)) {

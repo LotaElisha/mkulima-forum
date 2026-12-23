@@ -31,7 +31,12 @@ class ConfigRegistry
     {
         $setting = ConfigSetting::firstOrNew(['key' => $key]);
 
-        $before = $setting->exists ? ['value' => $setting->value, 'version' => $setting->version] : null;
+        // The old value of a secret is still a secret. It went into the audit
+        // log in the clear until now.
+        $wasSecret = $setting->is_encrypted || $setting->type === 'secret';
+        $before = $setting->exists
+            ? ['value' => $wasSecret ? '***' : $setting->value, 'version' => $setting->version]
+            : null;
 
         $setting->group = $group;
         $setting->type = $type;
@@ -46,7 +51,11 @@ class ConfigRegistry
         // Audit Trail (1.5)
         app(AuditTrail::class)->record(
             $setting,
-            $setting->wasRecentlyCreated ? 'created' : 'updated',
+            match (true) {
+                $setting->is_encrypted => 'secret rotated',
+                $setting->wasRecentlyCreated => 'created',
+                default => 'updated',
+            },
             $before,
             ['value' => '***', 'version' => $setting->version],
             $userId ? User::find($userId) : null

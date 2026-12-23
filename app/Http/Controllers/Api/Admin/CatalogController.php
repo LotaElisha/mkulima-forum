@@ -68,7 +68,7 @@ class CatalogController extends Controller
             'images.*' => ['url'],
             'specifications' => ['nullable', 'array'],
             'is_featured' => ['boolean'],
-            'status' => ['string', 'in:active,inactive,out_of_stock'],
+            'status' => ['string', 'in:draft,active,out_of_stock,suspended'],
         ]);
 
         $validated['uuid'] = Str::uuid();
@@ -115,7 +115,7 @@ class CatalogController extends Controller
             'images.*' => ['url'],
             'specifications' => ['nullable', 'array'],
             'is_featured' => ['boolean'],
-            'status' => ['sometimes', 'string', 'in:active,inactive,out_of_stock'],
+            'status' => ['sometimes', 'string', 'in:draft,active,out_of_stock,suspended'],
         ]);
 
         if (isset($validated['name'])) {
@@ -169,7 +169,7 @@ class CatalogController extends Controller
         $validated = $request->validate([
             'uuids' => ['required', 'array', 'min:1'],
             'uuids.*' => ['string', 'exists:products,uuid'],
-            'status' => ['required', 'string', 'in:active,inactive,out_of_stock'],
+            'status' => ['required', 'string', 'in:draft,active,out_of_stock,suspended'],
         ]);
 
         $count = Product::whereIn('uuid', $validated['uuids'])

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Contracts\SmsProvider;
 use App\Models\SmsLog;
 use App\Services\Sms\SmsProviderManager;
+use App\Services\System\ProviderHealth;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -56,7 +57,9 @@ class SmsService
         $log = SmsLog::create([
             'user_id' => $userId,
             'phone' => $formatted,
-            'message' => $message,
+            // A login code is a password for ten minutes. The log says one was
+            // sent, not what it was.
+            'message' => $type === 'otp' ? '[verification code]' : $message,
             'gateway' => $this->provider->name(),
             'type' => $type,
             'status' => 'pending',
@@ -68,6 +71,7 @@ class SmsService
             // A provider should return a failed result rather than throw, but
             // a bug in one gateway must not take the caller down with it.
             Log::error('SMS send failed: '.$e->getMessage(), ['gateway' => $this->provider->name()]);
+            app(ProviderHealth::class)->failed('sms');
             $log->update(['status' => 'failed', 'gateway_response' => $e->getMessage()]);
 
             return [
@@ -78,6 +82,8 @@ class SmsService
         }
 
         $payload = $result->toArray();
+        $health = app(ProviderHealth::class);
+        $result->success ? $health->succeeded('sms') : $health->failed('sms');
 
         $log->update([
             'status' => $result->success ? 'sent' : 'failed',
@@ -92,7 +98,7 @@ class SmsService
             ]);
         }
 
-        return $payload;
+        return $payload + ['log_uuid' => $log->uuid];
     }
 
     public function sendBulk(array $recipients, string $message, string $type = 'alert'): array
@@ -105,7 +111,7 @@ class SmsService
         }
 
         return [
-            'success' => true,
+            'success' => $results !== [] && ! in_array(false, array_column($results, 'success'), true),
             'total' => count($results),
             'sent' => count(array_filter($results, fn ($r) => $r['success'])),
             'failed' => count(array_filter($results, fn ($r) => ! $r['success'])),

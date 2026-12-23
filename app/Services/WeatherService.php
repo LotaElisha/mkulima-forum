@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\WeatherCache;
 use App\Services\AI\AIService;
+use App\Services\System\ProviderHealth;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -21,7 +22,7 @@ class WeatherService
 
     public function __construct()
     {
-        $this->openWeatherApiKey = config('services.openweather.api_key') ?? env('OPENWEATHER_API_KEY', null);
+        $this->openWeatherApiKey = config('services.openweather.api_key');
         $this->useOpenMeteo = config('services.weather.use_open_meteo', true);
     }
 
@@ -40,11 +41,13 @@ class WeatherService
             }
 
             if ($result) {
+                app(ProviderHealth::class)->succeeded('weather');
                 $this->cacheWeather($location, $result, null, null);
 
                 return $result;
             }
         } catch (\Exception $e) {
+            app(ProviderHealth::class)->failed('weather');
             Log::error('Weather API error: '.$e->getMessage());
         }
 
@@ -432,20 +435,22 @@ class WeatherService
             ];
         }
 
-        $month = (int) date('n');
+        // Masika are the long rains, March to May; vuli the short ones, October
+        // to December. These two were the wrong way round.
+        $month = (int) now()->format('n');
         if ($month >= 3 && $month <= 5) {
             $advisories[] = [
                 'category' => 'Msimu wa Kilimo',
-                'title' => 'Msimu wa Vuli',
-                'message' => 'Msimu wa mvua za vuli umekaribia. Jiandae kwa kupalilia na kupanda mbegu za msimu huu.',
+                'title' => 'Msimu wa Masika',
+                'message' => 'Msimu wa mvua za masika umefika. Jiandae kwa kupalilia na kupanda mbegu za msimu huu.',
                 'priority' => 'medium',
                 'icon' => 'eco',
             ];
         } elseif ($month >= 10 && $month <= 12) {
             $advisories[] = [
                 'category' => 'Msimu wa Kilimo',
-                'title' => 'Msimu wa Masika',
-                'message' => 'Msimu wa mvua za masika umekaribia. Hakikisha mifereji ya kutoa maji iko tayari.',
+                'title' => 'Msimu wa Vuli',
+                'message' => 'Msimu wa mvua za vuli umefika. Hakikisha mifereji ya kutoa maji iko tayari.',
                 'priority' => 'medium',
                 'icon' => 'water',
             ];

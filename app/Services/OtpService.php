@@ -3,8 +3,8 @@
 namespace App\Services;
 
 use App\Models\OtpCode;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 
 class OtpService
 {
@@ -21,11 +21,10 @@ class OtpService
         ]);
 
         // Rate limit: max 3 OTPs per phone per hour
-        $key = 'otp_rate_limit:'.$phone;
-        $attempts = Cache::increment($key);
-        if ($attempts === 1) {
-            Cache::put($key, 1, now()->addHour());
-        }
+        // RateLimiter, not Cache::increment(): on the database cache store that
+        // production uses, increment() on a missing key does nothing, so the
+        // old counters never left zero and codes could be guessed without end.
+        RateLimiter::hit($this->requestKey($phone), 3600);
 
         return [
             'code' => $code,
@@ -36,10 +35,11 @@ class OtpService
 
     public function verify(string $phone, string $code, string $purpose = 'login'): bool
     {
-        $attemptKey = "otp_verify_attempts:{$purpose}:{$phone}";
-        if ((int) Cache::get($attemptKey, 0) >= 5) {
+        if ($this->isVerificationLimited($phone, $purpose)) {
             return false;
         }
+
+        $attemptKey = $this->attemptKey($phone, $purpose);
 
         $otp = OtpCode::where('phone', $phone)
             ->where('purpose', $purpose)
@@ -50,29 +50,35 @@ class OtpService
             ->first(fn (OtpCode $candidate) => Hash::check($code, $candidate->code));
 
         if (! $otp) {
-            $attempts = Cache::increment($attemptKey);
-            if ($attempts === 1) {
-                Cache::put($attemptKey, 1, now()->addMinutes(15));
-            }
+            RateLimiter::hit($attemptKey, 900);
 
             return false;
         }
 
-        $otp->update(['used_at' => now()]);
-        Cache::forget($attemptKey);
+        // Conditional, so two requests carrying the same code cannot both win.
+        $claimed = OtpCode::whereKey($otp->id)->whereNull('used_at')->update(['used_at' => now()]);
+        RateLimiter::clear($attemptKey);
 
-        return true;
+        return $claimed === 1;
     }
 
     public function isVerificationLimited(string $phone, string $purpose = 'login'): bool
     {
-        return (int) Cache::get("otp_verify_attempts:{$purpose}:{$phone}", 0) >= 5;
+        return RateLimiter::tooManyAttempts($this->attemptKey($phone, $purpose), 5);
     }
 
     public function isRateLimited(string $phone): bool
     {
-        $attempts = Cache::get('otp_rate_limit:'.$phone, 0);
+        return RateLimiter::tooManyAttempts($this->requestKey($phone), 3);
+    }
 
-        return $attempts >= 3;
+    private function requestKey(string $phone): string
+    {
+        return 'otp_rate_limit:'.$phone;
+    }
+
+    private function attemptKey(string $phone, string $purpose): string
+    {
+        return "otp_verify_attempts:{$purpose}:{$phone}";
     }
 }

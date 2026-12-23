@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Report;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -116,7 +117,7 @@ class ReportController extends Controller
         }
 
         if ($validated['action'] !== 'none') {
-            $this->applyAction($report, $validated['action']);
+            $this->applyAction($report, $request->user());
         }
 
         $report->update([
@@ -149,7 +150,7 @@ class ReportController extends Controller
         return response()->json(['message' => 'Ripoti imekataliwa.']);
     }
 
-    protected function applyAction(Report $report, string $action): void
+    protected function applyAction(Report $report, User $moderator): void
     {
         $target = $report->reportable();
         if (! $target) {
@@ -158,10 +159,17 @@ class ReportController extends Controller
 
         match ($report->reportable_type) {
             'forum_thread', 'forum_reply' => $target->update(['status' => 'hidden']),
-            'product' => $target->update(['status' => 'inactive']),
-            'user' => $target->update(['status' => 'suspended']),
+            'product' => $target->update(['status' => 'suspended']),
+            'user' => $this->suspend($target, $moderator),
             default => null,
         };
+    }
+
+    private function suspend(User $target, User $moderator): void
+    {
+        abort_unless($moderator->canManageAccount($target), 403, 'Only a superadmin may suspend a staff account.');
+
+        $target->setPrivileged(['status' => 'suspended', 'suspended_at' => now()]);
     }
 
     protected function preview(string $type, $target): ?array

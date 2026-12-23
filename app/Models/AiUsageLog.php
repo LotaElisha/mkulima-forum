@@ -25,6 +25,9 @@ class AiUsageLog extends Model
         'latency_ms',
         'status',
         'error_type',
+        'channel',
+        'prompt_version',
+        'cost_tzs',
         'created_at',
     ];
 
@@ -33,6 +36,7 @@ class AiUsageLog extends Model
         'completion_tokens' => 'integer',
         'total_tokens' => 'integer',
         'latency_ms' => 'integer',
+        'cost_tzs' => 'decimal:4',
         'created_at' => 'datetime',
     ];
 

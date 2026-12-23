@@ -42,7 +42,7 @@ class AuthController extends Controller
         $user->sendEmailVerificationNotification();
 
         return V1Response::ok([
-            'token' => $user->createToken('mobile-app', ['*'])->plainTextToken,
+            'token' => $user->issueAccessToken('mobile-app'),
             'token_type' => 'Bearer',
             'user' => V1User::from($user),
         ], status: 201);
@@ -64,7 +64,7 @@ class AuthController extends Controller
         }
 
         return V1Response::ok([
-            'token' => $user->createToken('mobile-app', ['*'])->plainTextToken,
+            'token' => $user->issueAccessToken('mobile-app'),
             'token_type' => 'Bearer',
             'user' => V1User::from($user),
         ]);

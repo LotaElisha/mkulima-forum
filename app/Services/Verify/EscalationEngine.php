@@ -42,12 +42,12 @@ class EscalationEngine
         ];
 
         $jsonPath = "regulatory_cases/{$report->case_number}.json";
-        Storage::disk('public')->put($jsonPath, json_encode($caseData, JSON_PRETTY_PRINT));
+        Storage::disk('local')->put($jsonPath, json_encode($caseData, JSON_PRETTY_PRINT));
 
         // Generate HTML/PDF case report
         $htmlContent = $this->generateCaseHtml($caseData);
         $htmlPath = "regulatory_cases/{$report->case_number}.html";
-        Storage::disk('public')->put($htmlPath, $htmlContent);
+        Storage::disk('local')->put($htmlPath, $htmlContent);
 
         $case = RegulatoryCase::create([
             'report_id' => $report->id,

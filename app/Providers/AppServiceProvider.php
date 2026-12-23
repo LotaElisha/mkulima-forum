@@ -2,12 +2,14 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use App\Services\AI\AIService;
 use App\Services\AI\Secrets\EncryptedDatabaseSecretManager;
 use App\Services\AI\Secrets\SecretManagerServiceInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,6 +31,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // A token is only as good as the account behind it. Suspension deletes
+        // tokens (User::boot), and this refuses any that slip past that, such
+        // as a status changed by a direct query.
+        Sanctum::authenticateAccessTokensUsing(
+            fn ($token, bool $isValid): bool => $isValid
+                && (! $token->tokenable instanceof User || $token->tokenable->isUsable())
+        );
+
         // Filament pulls in blade-icons, which registers <x-icon> and would
         // replace the inline SVG component the public pages already use
         // (resources/views/components/icon.blade.php). Putting the view back
